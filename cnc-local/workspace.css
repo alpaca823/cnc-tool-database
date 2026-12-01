@@ -776,3 +776,6 @@ details[open] > summary { margin-bottom: 14px; }
   .workspace-view[data-page="cuts"] { gap:17px; }
   #cutFields > .card { margin-top:17px; }
 }
+
+.feedback-button { margin:16px 13px 0; width:calc(100% - 26px); }
+#feedbackList .note-body { white-space:pre-wrap; overflow-wrap:anywhere; }

@@ -67,6 +67,7 @@
   function wsAuthChanged() {
     const signedIn = !!token;
     betaAuth();
+    if(!signedIn){feedbackRows=[];feedbackRender();}
     document.querySelectorAll('.admin-only').forEach(node => node.hidden = !signedIn);
     document.querySelectorAll('.login-callout').forEach(node => node.hidden = signedIn);
     el('workspace').hidden = !signedIn; el('toggleView').textContent = signedIn ? 'Admin settings' : 'Admin';
@@ -81,9 +82,9 @@
     const revision = ++wsDataRevision;
     const data = typeof localDatabase().workspaceData === 'function' ? await localDatabase().workspaceData() : null;
     const [mills,materials,dashboard,rawMaterials,notes,cuts,drawings] = data ? [data.mills,data.materials,data.dashboard,data.rawMaterials,data.notes || [],data.cuts || [],data.drawings || []] : await Promise.all([rpc('getMills'),rpc('getMaterials'),rpc('getDashboard'),rpc('getRawMaterials'),rpc('getNotes'),rpc('getCuts'),rpc('getCutDrawings')]);
-    const reportToken=token;const reports=reportToken?await rpc('adminListReports',reportToken):[];
+    const reportToken=token;const [reports,feedback]=reportToken?await Promise.all([rpc('adminListReports',reportToken),rpc('adminListFeedback',reportToken)]):[[],[]];
     if (revision !== wsDataRevision || token!==reportToken) return;
-    wsReports=reports;
+    wsReports=reports;feedbackRows=feedback;
     wsDrawingFiles = drawings; wsCuts = cuts; wsNotes = notes; wsMills = mills; wsMaterials = materials; wsDashboard = dashboard; wsRawMaterials = rawMaterials;
     el('sheetSyncStatus').textContent = dashboard.sheetSyncWarning || ''; el('sheetSyncStatus').hidden = !dashboard.sheetSyncWarning;
     if (wsSelectedMill && !mills.some(item => item.number === wsSelectedMill)) wsSelectedMill = '';
@@ -239,7 +240,7 @@
     }
     document.querySelectorAll('#settingList > article').forEach(card => card.hidden = !!query && !card.textContent.toLowerCase().includes(query));
   }
-  function wsRenderAll() {wsRefreshStockPreview();betaRefresh();wsRenderDashboard(); wsRenderMills(); wsRenderInventory(); wsRenderInventoryMaterials(); wsRenderMaterials(); wsRenderRawMaterials(); wsRenderNotes(); wsRenderCuts(); wsRenderReports(); wsFilterFeeds();}
+  function wsRenderAll() {wsRefreshStockPreview();betaRefresh();wsRenderDashboard(); wsRenderMills(); wsRenderInventory(); wsRenderInventoryMaterials(); wsRenderMaterials(); wsRenderRawMaterials(); wsRenderNotes(); wsRenderCuts(); wsRenderReports(); feedbackRender(); wsFilterFeeds();}
   function wsShowMillPhoto() {
     const img = el('millImagePreview'); img.hidden = !wsMillPhoto; el('removeMillImage').hidden = !wsMillPhoto;
     if (wsMillPhoto) img.src = wsMillPhoto; else img.removeAttribute('src');

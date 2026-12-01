@@ -19,3 +19,7 @@ Use Settings to export JSON or download a portable HTML copy. Passwords are excl
 Before installing an update, keep a backup. Open the new HTML in the same browser/profile to retain its stored data, or import the backup if moving computers. Keep older numbered ZIPs unchanged. Large offline drawing collections remain subject to browser storage limits.
 
 For development, release commands, Codex/Claude Code instructions and team ownership handoff, see the source repository’s [main README](https://github.com/alpaca823/cnc-tool-database#readme). Release history is in the included [change log](CHANGELOG.md).
+
+## Feedback
+
+Use **Send feedback** in the sidebar to submit a message with an optional name. Only logged-in admins can read, refresh or delete messages under **Settings → Feedback inbox**. Feedback stays with the installation where it was submitted. Admin JSON backups include the inbox; portable HTML snapshots exclude it. Importing an older backup without feedback leaves the existing inbox intact.

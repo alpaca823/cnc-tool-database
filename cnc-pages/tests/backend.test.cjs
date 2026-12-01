@@ -304,3 +304,20 @@ test('job revisions default for legacy jobs, validate atomically, and survive ed
  await f.ok('reportSaveCut',{title:'Older client edit',quantity:1},job,{});assert.equal((await f.ok('getCuts'))[0].revisionNumber,3);
  backup=await f.ok('adminExportBackup',token);delete backup.cuts[0].revisionNumber;await f.ok('adminImportBackup',token,backup);assert.equal((await f.ok('getCuts'))[0].revisionNumber,1);
 });
+
+test('feedback is public to submit, private to admins, safe in backups and excluded from portable snapshots',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');assert.deepEqual(await f.ok('adminListFeedback',token),[]);
+ for(const record of [{},{message:''},{message:'   '},{message:3},{message:'x'.repeat(2001)},{message:'Valid',name:'x'.repeat(81)},{message:'Valid',name:null}]){const before=structuredClone(f.getState());assert.equal((await f.call('submitFeedback',record)).ok,false);assert.deepEqual(f.getState(),before);}
+ assert.equal(await f.ok('submitFeedback',{name:' Student ',message:'<script>literal feedback</script>'}),true);await f.ok('submitFeedback',{message:'Anonymous suggestion'});
+ let rows=await f.ok('adminListFeedback',token);assert.equal(rows.length,2);assert.equal(rows[0].name,'');assert.equal(rows[1].name,'Student');assert.equal(rows[1].message,'<script>literal feedback</script>');assert.ok(Number.isFinite(Date.parse(rows[0].createdAt)));
+ for(const args of [[],['forged']])assert.equal((await f.call('adminListFeedback',...args)).ok,false);
+ assert.equal((await f.call('adminDeleteFeedback','forged',rows[0].id)).ok,false);
+ const publicData=await f.ok('getWorkspaceData');assert.equal('feedback' in publicData,false);assert.equal(JSON.stringify(publicData).includes('literal feedback'),false);
+ const portable=await f.ok('adminPortableData',token);assert.equal('feedback' in portable,false);assert.equal(JSON.stringify(portable).includes('literal feedback'),false);
+ const backup=await f.ok('adminExportBackup',token);assert.equal(backup.feedback.length,2);await f.ok('adminDeleteFeedback',token,rows[0].id);assert.equal((await f.ok('adminListFeedback',token)).length,1);assert.equal((await f.call('adminDeleteFeedback',token,rows[0].id)).ok,false);
+ await f.ok('adminImportBackup',token,backup);rows=await f.ok('adminListFeedback',token);assert.equal(rows.length,2);
+ const old=structuredClone(backup);delete old.feedback;await f.ok('adminImportBackup',token,old);assert.equal((await f.ok('adminListFeedback',token)).length,2);
+ const before=structuredClone(f.getState()),invalid=structuredClone(backup);invalid.feedback[0].message='';assert.equal((await f.call('adminImportBackup',token,invalid)).ok,false);assert.deepEqual(f.getState(),before);
+ f.conflict();assert.equal((await f.call('submitFeedback',{message:'Conflict must not save'})).ok,false);assert.deepEqual(f.getState(),before);
+ const full={...backup,feedback:Array.from({length:1000},(_,i)=>({id:'feedback-'+i,createdAt:'2026-12-01T00:00:00.000Z',name:'',message:'Stored message'}))};await f.ok('adminImportBackup',token,full);const filled=structuredClone(f.getState());assert.equal((await f.call('submitFeedback',{message:'Over capacity'})).ok,false);assert.deepEqual(f.getState(),filled);await f.ok('adminDeleteFeedback',token,'feedback-0');await f.ok('submitFeedback',{message:'Space available'});assert.equal((await f.ok('adminListFeedback',token)).length,1000);
+});

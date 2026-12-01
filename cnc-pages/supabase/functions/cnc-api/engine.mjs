@@ -524,8 +524,16 @@ window.cncStockGeometry = (() => {
     }
     const settings = validateSettings(value.settings,true);
     const rawMaterials = value.rawMaterials === undefined ? [] : validateRawMaterials(value.rawMaterials,true);
-    const data = {...value,settings,rawMaterials,cutDrawings:validateDrawingFiles(value.cutDrawings===undefined?[]:value.cutDrawings),reports:validateReports(value.reports===undefined?[]:value.reports,true),cuts:validateCuts(value.cuts === undefined ? [] : value.cuts,true),notes:validateNotes(value.notes === undefined ? [] : value.notes,true),materials:materialLibrary(settings,value.materials,true,rawMaterials),mills:millLibrary(settings,value.mills,true)};
+    const data = {...value,settings,rawMaterials,feedback:validateFeedback(value.feedback===undefined?[]:value.feedback),cutDrawings:validateDrawingFiles(value.cutDrawings===undefined?[]:value.cutDrawings),reports:validateReports(value.reports===undefined?[]:value.reports,true),cuts:validateCuts(value.cuts === undefined ? [] : value.cuts,true),notes:validateNotes(value.notes === undefined ? [] : value.notes,true),materials:materialLibrary(settings,value.materials,true,rawMaterials),mills:millLibrary(settings,value.mills,true)};
     checkDrawingRefs(data);return data;
+  }
+  function validateFeedback(value) {
+    if(!Array.isArray(value)||value.length>1000)throw new Error('Feedback inbox must contain at most 1,000 messages.');
+    const ids=new Set();return value.map(row=>{
+      if(!row||typeof row.id!=='string'||!row.id||row.id.length>100||ids.has(row.id)||typeof row.createdAt!=='string'||!Number.isFinite(Date.parse(row.createdAt)))throw new Error('Invalid feedback record.');
+      if(typeof row.message!=='string'||!row.message.trim()||row.message.length>2000||typeof row.name!=='string'||row.name.length>80)throw new Error('Enter feedback up to 2,000 characters and an optional name up to 80 characters.');
+      ids.add(row.id);return {id:row.id,createdAt:row.createdAt,name:row.name.trim(),message:row.message.trim()};
+    });
   }
   function readState() {
     const raw = storageRead();
@@ -709,7 +717,7 @@ window.cncStockGeometry = (() => {
       throw new Error('Choose a version 1 CNC database backup.');
     const settings = validateSettings(seed.settings,false);
     const rawMaterials = seed.rawMaterials === undefined ? [] : validateRawMaterials(seed.rawMaterials,false);
-    const data = {settings,rawMaterials,cutDrawings:validateDrawingFiles(seed.cutDrawings===undefined?[]:seed.cutDrawings),reports:validateReports(seed.reports===undefined?[]:seed.reports,false),cuts:validateCuts(seed.cuts === undefined ? [] : seed.cuts,false),notes:validateNotes(seed.notes === undefined ? [] : seed.notes,false),materials:materialLibrary(settings,seed.materials,false,rawMaterials),mills:millLibrary(settings,seed.mills,false)};
+    const data = {settings,rawMaterials,feedback:validateFeedback(seed.feedback===undefined?[]:seed.feedback),cutDrawings:validateDrawingFiles(seed.cutDrawings===undefined?[]:seed.cutDrawings),reports:validateReports(seed.reports===undefined?[]:seed.reports,false),cuts:validateCuts(seed.cuts === undefined ? [] : seed.cuts,false),notes:validateNotes(seed.notes === undefined ? [] : seed.notes,false),materials:materialLibrary(settings,seed.materials,false,rawMaterials),mills:millLibrary(settings,seed.mills,false)};
     restoreReportVersions(data,seed.reportVersions);checkDrawingRefs(data);return data;
   }
 
@@ -742,6 +750,12 @@ window.cncStockGeometry = (() => {
       const state=readState();if(typeof id!=='string'||!state.cuts.some(cut=>cut.drawingIds.includes(id)))throw new Error('This drawing is not attached to a current cut.');
       const file=state.cutDrawings.find(row=>row.id===id);if(!file)throw new Error('Drawing not found.');return file;
     },
+    submitFeedback(record) {
+      const state=readState();if(state.feedback.length>=1000)throw new Error('The feedback inbox is full. Ask an admin to clear older feedback.');
+      const entry=validateFeedback([{id:uid(),createdAt:new Date().toISOString(),name:record?.name===undefined?'':record.name,message:record?.message}])[0];state.feedback.push(entry);commit(state);return true;
+    },
+    adminListFeedback(token) {const state=readState();requireAdmin(token,state);return state.feedback.slice().reverse();},
+    adminDeleteFeedback(token,id) {const state=readState();requireAdmin(token,state);const index=state.feedback.findIndex(row=>row.id===id);if(index<0)throw new Error('Feedback no longer exists. Refresh the inbox.');state.feedback.splice(index,1);commit(state);return true;},
     getCuts() {return readState().cuts;},
     reportSaveJob(record,original,meta) {
       const state=readState(),material=typeof record?.material==='string'?record.material.trim():'';
@@ -1092,7 +1106,7 @@ window.cncStockGeometry = (() => {
     },
     adminExportBackup(token) {
       const state = readState(); requireAdmin(token,state);
-      return {...reportArchive(state),cutDrawings:state.cutDrawings,format:'cnc-local-backup',schemaVersion:1,settings:plainSettings(state),materials:plainMaterials(state),mills:plainMills(state),rawMaterials:plainRawMaterials(state),notes:state.notes.map(({version,...item})=>item),cuts:state.cuts.map(({version,...item})=>item),exportedAt:new Date().toISOString()};
+      return {...reportArchive(state),feedback:state.feedback,cutDrawings:state.cutDrawings,format:'cnc-local-backup',schemaVersion:1,settings:plainSettings(state),materials:plainMaterials(state),mills:plainMills(state),rawMaterials:plainRawMaterials(state),notes:state.notes.map(({version,...item})=>item),cuts:state.cuts.map(({version,...item})=>item),exportedAt:new Date().toISOString()};
     },
     adminPortableData(token) {
       const state = readState(); requireAdmin(token,state);
@@ -1101,10 +1115,10 @@ window.cncStockGeometry = (() => {
     adminImportBackup(token,backup) {
       const state = readState(); requireAdmin(token,state);
       const data = portable(backup); // Validate the complete backup before writing anything.
-      state.settings = data.settings; state.materials = data.materials; state.mills = data.mills; state.rawMaterials = data.rawMaterials; state.notes = data.notes; state.cuts = data.cuts; state.reports = data.reports; state.cutDrawings = data.cutDrawings; commit(state); return true;
+      state.feedback = backup.feedback===undefined?state.feedback:data.feedback; state.settings = data.settings; state.materials = data.materials; state.mills = data.mills; state.rawMaterials = data.rawMaterials; state.notes = data.notes; state.cuts = data.cuts; state.reports = data.reports; state.cutDrawings = data.cutDrawings; commit(state); return true;
     }
   };
-  const writes = new Set(['adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminUndoReport','adminSetCutPriority','adminMoveCut','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','adminSaveNote','adminDeleteNote','adminSaveSetting','adminDeleteSetting','adminChangePassword','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminImportBackup','adminSaveMaterial','adminDeleteMaterial','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveRawMaterial','adminDeleteRawMaterial']);
+  const writes = new Set(['submitFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminUndoReport','adminSetCutPriority','adminMoveCut','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','adminSaveNote','adminDeleteNote','adminSaveSetting','adminDeleteSetting','adminChangePassword','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminImportBackup','adminSaveMaterial','adminDeleteMaterial','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveRawMaterial','adminDeleteRawMaterial']);
   window.cncLocal = Object.freeze({
     ready,
     async call(name,...args) {

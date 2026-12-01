@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.16.6",
+    "notes": [
+      "Send suggestions or report problems with the new feedback button.",
+      "Admins can read feedback in Settings."
+    ]
+  },
+  {
     "version": "1.16.5",
     "notes": [
       "Jobs now have an editable revision number, shown in the queue and Dashboard."

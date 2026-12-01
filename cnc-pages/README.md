@@ -24,3 +24,7 @@ Use these steps only for a new, independent database—not to update or hand ove
 4. Build, deploy the API with the database workflow, and publish with Pages set to GitHub Actions. Check both workflows succeed and test the site with isolated data.
 
 JSON imports replace shared shop data; export a backup first. Offline downloads are independent snapshots and exclude passwords. Billing, project access and recovery contacts belong in the team’s private records. See the [Supabase transfer guide](https://supabase.com/docs/guides/platform/project-transfer) before changing project ownership.
+
+## Feedback
+
+Use **Send feedback** in the sidebar to submit a message with an optional name. Only logged-in admins can read, refresh or delete messages under **Settings → Feedback inbox**. Feedback stays with the installation where it was submitted. Admin JSON backups include the inbox; portable HTML snapshots exclude it. Importing an older backup without feedback leaves the existing inbox intact.

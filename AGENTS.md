@@ -17,3 +17,5 @@ New mills are created through the Mills tab. Feeds & Speeds must select an exist
 Mark done lists only the job’s drawings. Visitors must select stock and a drawing when one is attached; no drawing skips only drawing selection. CAD placement records a shaped cut; other/no drawings explicitly consume a whole stock piece. Only authenticated admins may complete without selections. Combined recording must be atomic, logged and reversible by admins without overwriting later edits.
 
 Job form saves require a registered material or Other, positive decimal thickness, added/edited by and approved by. CAD bounds determine length/width rounded upward to whole inches. Preserve legacy jobs/backups and optional metadata during old-client edits.
+
+Feedback submissions are public; listing/deleting feedback requires admin authentication. Never include feedback in public workspace responses or portable HTML. Clear inbox DOM/cache on logout. Admin JSON backups include feedback; imports without that field preserve the installation’s inbox.

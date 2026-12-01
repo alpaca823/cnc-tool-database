@@ -1,4 +1,4 @@
-# CNC Database — v1.16.5
+# CNC Database — v1.16.6
 
 A robotics shop database for mills, feeds & speeds, tool and material inventory, drawings, jobs and notes. A mentor must be present for CNC cutting.
 
@@ -8,7 +8,7 @@ A robotics shop database for mills, feeds & speeds, tool and material inventory,
 
 - **Website:** GitHub Pages hosts the app; Supabase holds the shared shop data.
 - **Offline:** open `cnc-local/CNC-Tool-Database.html` in Chrome, Edge or Firefox. Its data stays in that browser. Offline copies do not sync with the website.
-- Visitors can manage jobs and report cuts/broken mills. Admins manage libraries/settings and undo logged changes. Ask the team mentor for access; credentials are not documented here.
+- Visitors can manage jobs, report cuts/broken mills, and use Send feedback. Admins read feedback in Settings. Admins manage libraries/settings and undo logged changes. Ask the team mentor for access; credentials are not documented here.
 - Export a JSON backup in Settings before significant updates. Imports replace data. Passwords are excluded from exports; keep access details in the team’s password manager.
 
 Google Apps Script is archived and no longer supported. Detailed use/setup: [offline edition](cnc-local/README.md), [shared edition](cnc-pages/README.md).

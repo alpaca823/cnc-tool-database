@@ -1,3 +1,7 @@
+# v1.16.6 validation
+
+Passed: 27 shared backend tests, including public submission validation, admin-only inbox/deletion, safe backup/import, legacy backup preservation, portable/public-data exclusion, simulated save conflicts and inbox capacity. Both editions passed feedback browser checks for form validation, submission, admin login, literal text rendering, refresh/deletion, actual offline-download privacy, logout clearing and mobile light/dark layout. Job-form and Settings spacing regressions passed. Live API v22 rejects unauthorized inbox access and invalid submissions; public shop data was unchanged by these verification requests. Build and whitespace checks passed.
+
 # v1.16.5 validation
 
 Passed: 26 shared backend tests, including job revision defaulting, invalid-input atomic rejection, edits, priority preservation, older-client edits, backup/import and report undo. Both editions passed job-form checks for default revision, whole-number validation, creation/edit persistence, Dashboard/queue display and mobile fit, plus ordering/priority and portable-backup regressions. Live API v21 returns revision defaults and rejects invalid revisions without changing public shop data. Build and whitespace checks passed.

@@ -2,6 +2,11 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.16.6
+
+- Added a public Send feedback form and a protected Settings feedback inbox with refresh and deletion for admins. Messages include submission time and an optional name, with bounded input and storage.
+- Feedback is excluded from public workspace responses and portable HTML snapshots. Admin JSON backups include it; older backups that lack feedback preserve the existing inbox on import. Local and shared inboxes remain independent.
+
 ## 1.16.5
 
 - Added an editable whole-number job revision, starting at 1, to Add/Edit job. The Job Queue and Dashboard display it; search, backups, edits and report undo retain it. Older jobs default to revision 1. Revisions change only when edited explicitly.
