@@ -1,12 +1,8 @@
-// Public drawing placement; the reserved Beta Testing tab remains admin-only and empty.
+// Public drawing placement. No experimental navigation is created.
 let betaStockId='',betaOutline=null,betaName='',betaDrag=null,betaAutoClosed=[],betaCurved=false,betaOutlineDetails=[];
 const betaG=()=>window.cncStockGeometry;
-function betaAuth(){
+function initDrawingWorkspace(){
   if(!el('placementPage'))initDrawingPlacement();
-  if(!token){el('betaNav')?.remove();el('betaPage')?.remove();if(wsPage==='beta')wsGo('dashboard');return;}
-  if(el('betaNav'))return;
-  const nav=wsButton('⚗ Beta Testing',()=>wsGo('beta'),'nav-button');nav.id='betaNav';nav.dataset.page='beta';document.querySelector('#sidebar nav').append(nav);
-  const panel=wsNode('section');panel.id='betaPage';panel.className='workspace-view';panel.dataset.page='beta';panel.hidden=true;document.querySelector('main').append(panel);
 }
 function initDrawingPlacement(){
   const panel=wsNode('section');panel.id='placementPage';panel.className='workspace-view';panel.dataset.page='placement';panel.hidden=true;

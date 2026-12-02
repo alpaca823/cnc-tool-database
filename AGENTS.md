@@ -8,7 +8,7 @@ Visitors may manage all Cut List actions (add, edit, priority, order, reopen, de
 
 Each release must update cnc-local/whats-new.json with 1–3 short, factual bullets (at most 100 characters each) for the current version. Keep future ideas out of release highlights.
 
-Drawing placement was promoted to public release v1.15.1. Visitors may place drawings and record shaped material cuts, with logging and admin-only conflict-safe undo. Material administration stays protected. The admin-only Beta Testing tab is reserved and empty. Future unreleased experiments belong in BETA-CHANGELOG.md and separate --beta packages, with no public version/highlight changes until released.
+Drawing placement was promoted to public release v1.15.1. Visitors may place drawings and record shaped material cuts, with logging and admin-only conflict-safe undo. Material administration stays protected. The Beta Testing tab is removed. Do not recreate it or add features to a beta tab unless the user explicitly requests it. Future unreleased experiments belong in BETA-CHANGELOG.md and separate --beta packages, with no public version/highlight changes until released.
 
 Read-only Materials stock previews remain public (since v1.14.25).
 

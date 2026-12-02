@@ -1,4 +1,4 @@
-# CNC Database — v1.16.6
+# CNC Database — v1.16.7
 
 A robotics shop database for mills, feeds & speeds, tool and material inventory, drawings, jobs and notes. A mentor must be present for CNC cutting.
 

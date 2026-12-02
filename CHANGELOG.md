@@ -2,6 +2,11 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.16.7
+
+- Removed the empty Beta Testing tab and its route for all users, including admins. Public drawing placement remains available through Materials, Inventory and job completion.
+- Updated maintenance instructions to restore beta navigation only when explicitly requested by the user. Shaped-remnant error guidance now points to drawing placement.
+
 ## 1.16.6
 
 - Added a public Send feedback form and a protected Settings feedback inbox with refresh and deletion for admins. Messages include submission time and an optional name, with bounded input and storage.

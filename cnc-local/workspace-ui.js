@@ -11,7 +11,6 @@
   let wsTheme = 'dark', wsFeedSignature = '';
   let wsRawOriginal = null, wsRawEditorOpen = false, wsSelectedMaterialName = '';
   const wsPages = {
-    beta:['Beta Testing',''],
     placement:['Drawing placement','Position a drawing on stock and record the remaining shape.'],
     dashboard:['Dashboard','Your tool library and stock levels at a glance.'],
     feeds:['Feeds & Speeds','Find the saved cutting settings for your mill and material.'],
@@ -39,7 +38,7 @@
   }
   function wsGo(page) {
     if (page === 'raw-materials') page = 'materials';
-    if (!wsPages[page] || (page==='beta'&&!token)) return;
+    if (!wsPages[page]) return;
     if(page!=='placement'&&wsCompletionJob)wsClearCutCompletion();
     if (wsPage !== page) el('globalSearch').value = '';
     wsPage = page;
@@ -66,7 +65,7 @@
   function wsRequireAdmin(action) {if (token) action(); else wsRequestLogin(action);}
   function wsAuthChanged() {
     const signedIn = !!token;
-    betaAuth();
+    initDrawingWorkspace();
     if(!signedIn){feedbackRows=[];feedbackRender();}
     document.querySelectorAll('.admin-only').forEach(node => node.hidden = !signedIn);
     document.querySelectorAll('.login-callout').forEach(node => node.hidden = signedIn);

@@ -10,3 +10,5 @@ Use `backup/compatible-pre-cad-jobs-1.15.5` for a functional rollback. That bran
 4. Verify the live version, job viewing and protected writes without changing real shop inventory for a test.
 
 Preserve the live database, accounts, reports, drawings, stock and jobs. Do not restore an old database snapshot over work entered after the release. Avoid importing older backups just to roll back the interface. If later features add fields, update the compatibility validator before rollback.
+
+Keep Beta Testing navigation removed during a rollback unless the user explicitly requests its return.

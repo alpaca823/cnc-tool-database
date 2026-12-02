@@ -456,7 +456,7 @@ window.cncStockGeometry = (() => {
   function reportMaterial(state,original,remainder,meta,commitNow=true) {
     const source=state.rawMaterials[originalRawMaterialIndex(state.rawMaterials,original)];
     if(source.quantity<1)throw new Error('There are no pieces left in this entry.');
-    if(source.cutouts?.length&&remainder!==null)throw new Error('Use Beta Testing to cut a shaped remnant, or use the whole piece.');
+    if(source.cutouts?.length&&remainder!==null)throw new Error('Use drawing placement to cut a shaped remnant, or use the whole piece.');
     let leftover=null;
     if(remainder!==null){
       if(!remainder||typeof remainder!=='object'||Array.isArray(remainder))throw new Error('Enter a valid leftover size or use the whole piece.');

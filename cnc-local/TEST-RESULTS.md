@@ -1,3 +1,7 @@
+# v1.16.7 validation
+
+Passed: 27 backend cases; both-edition drawing workspace checks confirming no beta tab/panel for visitors or admins, unknown beta navigation ignored, public DWG/DXF/SVG placement, offline drawing conversion, bounds, stock recording/undo and mobile layout; both-edition job completion regressions. Build and whitespace checks passed. Server deployment changes only shaped-remnant error guidance; inventory rules and stored data are unchanged.
+
 # v1.16.6 validation
 
 Passed: 27 shared backend tests, including public submission validation, admin-only inbox/deletion, safe backup/import, legacy backup preservation, portable/public-data exclusion, simulated save conflicts and inbox capacity. Both editions passed feedback browser checks for form validation, submission, admin login, literal text rendering, refresh/deletion, actual offline-download privacy, logout clearing and mobile light/dark layout. Job-form and Settings spacing regressions passed. Live API v22 rejects unauthorized inbox access and invalid submissions; public shop data was unchanged by these verification requests. Build and whitespace checks passed.
