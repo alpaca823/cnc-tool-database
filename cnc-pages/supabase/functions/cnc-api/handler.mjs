@@ -1,6 +1,6 @@
 // Shared data/auth rules are generated from the canonical offline backend.
 export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=crypto,now=()=>Date.now()}={}) {
-  const actions=new Set(['submitFeedback','adminListFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','getCutDrawings','getCutDrawing','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','trackVisit','getVisitorStats','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminListReports','adminUndoReport','adminSetCutPriority','adminMoveCut','getCuts','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','getNotes','adminSaveNote','adminDeleteNote','getWorkspaceData','getMills','getMaterials','getRawMaterials','getDashboard','getOptions','getSettings','adminLogin','adminLogout','adminListSettings','adminListMaterials','adminListPasswords','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminChangePassword','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveMaterial','adminDeleteMaterial','adminSaveRawMaterial','adminDeleteRawMaterial','adminSaveSetting','adminDeleteSetting','adminExportBackup','adminPortableData','adminImportBackup']);
+  const actions=new Set(['downloadCutDrawing','adminListDrawingDownloads','submitFeedback','adminListFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','getCutDrawings','getCutDrawing','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','trackVisit','getVisitorStats','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminListReports','adminUndoReport','adminSetCutPriority','adminMoveCut','getCuts','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','getNotes','adminSaveNote','adminDeleteNote','getWorkspaceData','getMills','getMaterials','getRawMaterials','getDashboard','getOptions','getSettings','adminLogin','adminLogout','adminListSettings','adminListMaterials','adminListPasswords','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminChangePassword','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveMaterial','adminDeleteMaterial','adminSaveRawMaterial','adminDeleteRawMaterial','adminSaveSetting','adminDeleteSetting','adminExportBackup','adminPortableData','adminImportBackup']);
   return async request=>{
     const origin=request.headers.get('origin')||'';
     const allowed=new Set(String(env.origins||'').split(',').map(s=>s.trim()).filter(Boolean));
@@ -46,7 +46,22 @@ export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=cry
       const database=createDatabase({crypto:cryptoImpl,sessions,read:()=>storage,write:value=>{storage=value;changed=true;}});
       await database.ready;
       let value;
-      if(name==='getWorkspaceData') {
+      if(name==='downloadCutDrawing') {
+        if(args.length!==2||args.some(id=>typeof id!=='string'||!id||id.length>100))throw new Error('Select a valid job drawing.');
+        const [jobId,drawingId]=args,cuts=await database.call('getCuts');
+        if(!cuts.some(job=>job.id===jobId&&job.drawingIds.includes(drawingId)))throw new Error('Drawing is not attached to this job.');
+        const file=await database.call('getCutDrawing',drawingId);
+        // This endpoint is used only by Download buttons. Reads/previews never enter here.
+        // A failed counter transaction fails the request; no file is returned as a success.
+        await rest('rpc/cnc_track_drawing_download',{method:'POST',body:JSON.stringify({p_job_id:jobId,p_drawing_id:drawingId})});
+        return reply({ok:true,value:file});
+      } else if(name==='adminListDrawingDownloads') {
+        if(args.length!==1)throw new Error('Invalid drawing download stats request.');
+        await database.call('adminListDrawingDownloads',...args); // custom admin authorization
+        const cuts=await database.call('getCuts'),keys=new Set(cuts.flatMap(job=>job.drawingIds.map(id=>JSON.stringify([job.id,id]))));
+        const rows=await rest('rpc/cnc_get_drawing_downloads',{method:'POST',body:'{}'});
+        return reply({ok:true,value:rows.filter(row=>keys.has(JSON.stringify([row.job_id,row.drawing_id])))});
+      } else if(name==='getWorkspaceData') {
         const [mills,materials,dashboard,rawMaterials,notes,cuts,drawings]=await Promise.all(['getMills','getMaterials','getDashboard','getRawMaterials','getNotes','getCuts','getCutDrawings'].map(action=>database.call(action)));
         value={mills,materials,dashboard,rawMaterials,notes,cuts,drawings};
       } else value=await database.call(name,...args);

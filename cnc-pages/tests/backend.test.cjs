@@ -331,3 +331,19 @@ test('part photos validate, remain separate from drawings and survive backups, o
  await f.ok('reportSaveCut',{...job,partImage:''},job,{});assert.equal('partImage' in (await f.ok('getCuts'))[0],false);await f.ok('adminUndoReport',token,(await f.ok('adminListReports',token))[0]);assert.equal((await f.ok('getCuts'))[0].partImage,partImage);
  const old=await f.ok('adminExportBackup',token);delete old.cuts[0].partImage;await f.ok('adminImportBackup',token,old);assert.equal('partImage' in (await f.ok('getCuts'))[0],false);
 });
+
+test('download requests count by job/drawing only on success; private stats never enter snapshots or inventory',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');const drawing={name:'part.pdf',type:'application/pdf',data:Buffer.from('%PDF-1.4\nDownload test').toString('base64')};
+ await f.ok('reportSaveCut',{title:'A',quantity:1,newDrawings:[drawing]},null,{});await f.ok('reportSaveCut',{title:'B',quantity:1,newDrawings:[drawing,{...drawing,name:'B only.pdf'}]},null,{});const jobs=await f.ok('getCuts'),id=jobs[0].drawingIds[0];assert.equal(jobs[1].drawingIds[0],id);
+ const state=structuredClone(f.getState());assert.deepEqual(await f.ok('adminListDrawingDownloads',token),[]);
+ await f.ok('getCutDrawing',id);await f.ok('getCutDrawings');await f.ok('getWorkspaceData');assert.deepEqual(f.getDownloadStats(),[]);
+ for(const args of [[jobs[0].id,'missing'],[jobs[0].id,jobs[1].drawingIds[1]],['missing',id],[jobs[0].id],[null,id],[jobs[0].id,id,'extra']])assert.equal((await f.call('downloadCutDrawing',...args)).ok,false);
+ assert.deepEqual(f.getDownloadStats(),[]);f.failDownload();assert.equal((await f.call('downloadCutDrawing',jobs[0].id,id)).ok,false);assert.deepEqual(f.getDownloadStats(),[]);
+ const file=await f.ok('downloadCutDrawing',jobs[0].id,id);assert.deepEqual(file,await f.ok('getCutDrawing',id));assert.equal('download_count' in file,false);
+ await Promise.all(Array.from({length:12},()=>f.ok('downloadCutDrawing',jobs[0].id,id)));await f.ok('downloadCutDrawing',jobs[1].id,id);const rows=await f.ok('adminListDrawingDownloads',token);assert.equal(rows.find(r=>r.job_id===jobs[0].id).download_count,13);assert.equal(rows.find(r=>r.job_id===jobs[1].id).download_count,1);assert.ok(rows.every(r=>Number.isFinite(Date.parse(r.last_download_at))));assert.deepEqual(Object.keys(rows[0]).sort(),['download_count','drawing_id','job_id','last_download_at']);
+ assert.deepEqual(f.getState(),state,'Counters never save inventory or acquire its revision');
+ for(const args of [[],['forged'],[token,'extra']])assert.equal((await f.call('adminListDrawingDownloads',...args)).ok,false);
+ const workspace=await f.ok('getWorkspaceData'),backup=await f.ok('adminExportBackup',token),portable=await f.ok('adminPortableData',token);for(const value of [workspace,backup,portable])assert.equal(JSON.stringify(value).includes('download_count'),false);
+ await f.ok('adminImportBackup',token,backup);assert.equal((await f.ok('adminListDrawingDownloads',token)).find(r=>r.job_id===jobs[0].id).download_count,13);
+ await f.ok('adminLogout',token);assert.equal((await f.call('adminListDrawingDownloads',token)).ok,false);
+});

@@ -757,6 +757,7 @@ window.cncStockGeometry = (() => {
     },
     adminListFeedback(token) {const state=readState();requireAdmin(token,state);return state.feedback.slice().reverse();},
     adminDeleteFeedback(token,id) {const state=readState();requireAdmin(token,state);const index=state.feedback.findIndex(row=>row.id===id);if(index<0)throw new Error('Feedback no longer exists. Refresh the inbox.');state.feedback.splice(index,1);commit(state);return true;},
+    adminListDrawingDownloads(token) {const state=readState();requireAdmin(token,state);return [];},
     getCuts() {return readState().cuts;},
     reportSaveJob(record,original,meta) {
       const state=readState(),material=typeof record?.material==='string'?record.material.trim():'';

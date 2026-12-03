@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.16.9",
+    "notes": [
+      "Admins can see drawing download counts and last download times grouped by job.",
+      "Tracking starts now; previews, background reads and offline downloads are excluded."
+    ]
+  },
+  {
     "version": "1.16.8",
     "notes": [
       "Add a part photo to jobs and see it in the queue and Dashboard."

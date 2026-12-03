@@ -2,6 +2,12 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.16.9
+
+- Added admin-only Job Queue drawing download activity grouped by job, with a count and last successful request time for each drawing. Zero/Never is shown when no tracked request exists.
+- Download buttons use a dedicated server endpoint and atomic per-job/drawing counters. Preview/background reads, offline downloads and failed requests are excluded. Counts represent served requests, not confirmed file saves, and start with this release without backfilling.
+- Counters are stored separately from inventory with service-role-only table/function permissions. They contain no names, IPs or visitor identifiers, are excluded from public data/backups/offline copies, and survive inventory restores. Beta Testing remains off.
+
 ## 1.16.8
 
 - Added a dedicated optional part photo upload, preview and removal control to Add/Edit job. JPG/PNG/WebP files are resized using the existing photo pipeline and shown in the Job Queue and Dashboard.

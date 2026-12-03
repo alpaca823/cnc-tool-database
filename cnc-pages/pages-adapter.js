@@ -15,7 +15,7 @@
  async function invoke(name,args,attempt=0){
   const response=await fetch(url+'/functions/v1/cnc-api',{method:'POST',headers:{'content-type':'application/json',apikey:key},body:JSON.stringify({name,args})});
   let result;try{result=await response.json();}catch(_){throw new Error('The inventory service could not respond. Please try again.');}
-  if(!result?.ok){if(result?.retryable===true&&attempt<2){await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));return invoke(name,args,attempt+1);}throw new Error(result?.error||'The inventory service could not complete this request.');}
+  if(!result?.ok){if(name!=='downloadCutDrawing'&&result?.retryable===true&&attempt<2){await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));return invoke(name,args,attempt+1);}throw new Error(result?.error||'The inventory service could not complete this request.');}
   return result.value;
  }
  function enqueue(name,args){const next=queue.then(()=>invoke(name,args));queue=next.catch(()=>{});return next;}
@@ -31,7 +31,7 @@
    return visitPromise;
   },
   visitorStats(){return ready.then(()=>invoke('getVisitorStats',[]));},
-  async call(name,...args){await ready;const value=await enqueue(name,args);if(name.startsWith('report')||name.startsWith('admin')&&!['adminLogin','adminLogout','adminListSettings','adminListMaterials','adminListPasswords','adminListReports','adminExportBackup','adminPortableData'].includes(name)){cached=null;expires=0;}return value;},
+  async call(name,...args){await ready;const value=await enqueue(name,args);if(name.startsWith('report')||name.startsWith('admin')&&!['adminLogin','adminLogout','adminListSettings','adminListMaterials','adminListPasswords','adminListReports','adminListDrawingDownloads','adminExportBackup','adminPortableData'].includes(name)){cached=null;expires=0;}return value;},
   workspaceData(){
    if(cached&&Date.now()<expires)return Promise.resolve(cached);
    if(!pending)pending=ready.then(()=>enqueue('getWorkspaceData',[])).then(value=>{cached=value;expires=Date.now()+5000;return value;}).finally(()=>{pending=null;});

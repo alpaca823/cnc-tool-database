@@ -19,3 +19,5 @@ Mark done lists only the job’s drawings. Visitors must select stock and a draw
 Job form saves require a registered material or Other, positive decimal thickness, added/edited by and approved by. CAD bounds determine length/width rounded upward to whole inches. Preserve legacy jobs/backups and optional metadata during old-client edits.
 
 Feedback submissions are public; listing/deleting feedback requires admin authentication. Never include feedback in public workspace responses or portable HTML. Clear inbox DOM/cache on logout. Admin JSON backups include feedback; imports without that field preserve the installation’s inbox.
+
+Drawing download totals are server-side and admin-only. Only the dedicated Download-button request may increment them after a valid job/drawing lookup. Keep previews/background reads and offline downloads untracked. Never put totals in workspace data, inventory backups, portable HTML or local storage, and clear private UI/cache on logout. Collect no names, IP addresses or visitor identifiers. Counters must increment atomically without acquiring or changing the inventory revision.

@@ -28,3 +28,11 @@ JSON imports replace shared shop data; export a backup first. Offline downloads 
 ## Feedback
 
 Use **Send feedback** in the sidebar to submit a message with an optional name. Only logged-in admins can read, refresh or delete messages under **Settings → Feedback inbox**. Feedback stays with the installation where it was submitted. Admin JSON backups include the inbox; portable HTML snapshots exclude it. Importing an older backup without feedback leaves the existing inbox intact.
+
+## Drawing download tracking
+
+Admins can open **Job Queue → Drawing download activity** to see each current job’s drawings, successful Download-button request count and last request time. Tracking starts with v1.16.9; earlier activity is not backfilled. Previews, drawing sizing/placement reads and offline downloads are excluded. These are served requests, not confirmation that the browser saved a file.
+
+Totals are stored only in `cnc_drawing_downloads`, separate from inventory state. The table and its atomic increment/read functions are accessible only to the server’s service role; the API checks app-admin authorization before returning totals. Only job/drawing IDs, count and last time are stored—no names, IP addresses or visitor identifiers. Totals are excluded from public workspace data, JSON backups and portable HTML, and are not reset by inventory imports. Deleted/detached job drawings are omitted from the current view; restoring the same IDs restores their view of existing totals.
+
+For an existing installation, apply `supabase/drawing-downloads.sql` once before deploying the updated API. New installations include it in `schema.sql`. The maintained production project was upgraded as part of this release.

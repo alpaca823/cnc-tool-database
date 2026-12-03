@@ -1,3 +1,11 @@
+# v1.16.9 validation
+
+Passed: 29 backend cases, including per-job/drawing totals across fresh and concurrent simulated requests; zero changes for preview/background reads, invalid references and failed counter requests; admin-only access; and no counters in workspace data, backups or portable data. Both editions passed browser checks for Download-only tracking, count/time display grouped by job, shared-file separation, refresh, failure behavior, previews/background/offline exclusion, logout privacy and mobile/long-filename layout. Existing drawing upload/preview/download/offline, job-completion and What’s new checks passed. Beta Testing remains absent.
+
+Production SQL checks passed under the service role: atomic increments, distinct job keys and monotonic timestamps; browser roles lack table/function permissions and RLS is enabled. Probe increments were rolled back, leaving zero tracking rows. Security issue checks completed with no findings. Live API v25 verified authorized empty totals, denied forged access, rejected invalid downloads and unchanged inventory; no real job drawing was downloaded for verification. Build/whitespace checks passed.
+
+Totals measure successful served Download-button requests, not confirmation that the browser saved a file. Existing downloads are not backfilled. Totals live separately from inventory and are not reset by inventory imports.
+
 # v1.16.8 validation
 
 Passed: 28 backend cases, including part-photo format/size validation, atomic rejection, separation from CAD attachments, legacy edits/imports, backups/portable data and undo. Both editions passed part-photo browser checks for upload resizing, preview, invalid upload preservation, queue/Dashboard rendering, completion-drawing separation, cancel/remove/save, actual offline copy reopening, admin undo and mobile/reload persistence. Existing job-form regressions passed. Live API v24 rejects unsafe part photos without changing public shop data. Build and whitespace checks passed.

@@ -782,3 +782,6 @@ details[open] > summary { margin-bottom: 14px; }
 
 .job-part-image { display:block; max-width:min(100%,240px); max-height:180px; object-fit:contain; border:1px solid var(--line); border-radius:8px; margin:12px 0; }
 .dashboard-cut .job-part-image { max-width:min(100%,160px); max-height:120px; }
+
+.drawing-download-row { min-width:0; padding:8px 0; overflow-wrap:anywhere; }
+.drawing-download-row + .drawing-download-row { border-top:1px solid var(--line); }

@@ -25,3 +25,5 @@ For development, release commands, Codex/Claude Code instructions and team owner
 ## Feedback
 
 Use **Send feedback** in the sidebar to submit a message with an optional name. Only logged-in admins can read, refresh or delete messages under **Settings → Feedback inbox**. Feedback stays with the installation where it was submitted. Admin JSON backups include the inbox; portable HTML snapshots exclude it. Importing an older backup without feedback leaves the existing inbox intact.
+
+Drawing download tracking is available only on the shared website. Offline downloads are not counted, and server totals are never included in offline copies or JSON backups.

@@ -66,7 +66,7 @@
   function wsAuthChanged() {
     const signedIn = !!token;
     initDrawingWorkspace();
-    if(!signedIn){feedbackRows=[];feedbackRender();}
+    if(!signedIn){feedbackRows=[];feedbackRender();drawingDownloadStats=null;drawingDownloadError='';renderDrawingDownloads();}
     document.querySelectorAll('.admin-only').forEach(node => node.hidden = !signedIn);
     document.querySelectorAll('.login-callout').forEach(node => node.hidden = signedIn);
     el('workspace').hidden = !signedIn; el('toggleView').textContent = signedIn ? 'Admin settings' : 'Admin';
@@ -81,9 +81,9 @@
     const revision = ++wsDataRevision;
     const data = typeof localDatabase().workspaceData === 'function' ? await localDatabase().workspaceData() : null;
     const [mills,materials,dashboard,rawMaterials,notes,cuts,drawings] = data ? [data.mills,data.materials,data.dashboard,data.rawMaterials,data.notes || [],data.cuts || [],data.drawings || []] : await Promise.all([rpc('getMills'),rpc('getMaterials'),rpc('getDashboard'),rpc('getRawMaterials'),rpc('getNotes'),rpc('getCuts'),rpc('getCutDrawings')]);
-    const reportToken=token;const [reports,feedback]=reportToken?await Promise.all([rpc('adminListReports',reportToken),rpc('adminListFeedback',reportToken)]):[[],[]];
+    const reportToken=token;const [reports,feedback,downloads]=reportToken?await Promise.all([rpc('adminListReports',reportToken),rpc('adminListFeedback',reportToken),localDatabase().kind==='shared'?rpc('adminListDrawingDownloads',reportToken).catch(error=>({error:message(error)})):null]):[[],[],null];
     if (revision !== wsDataRevision || token!==reportToken) return;
-    wsReports=reports;feedbackRows=feedback;
+    wsReports=reports;feedbackRows=feedback;drawingDownloadError=downloads?.error||'';drawingDownloadStats=Array.isArray(downloads)?downloads:null;
     wsDrawingFiles = drawings; wsCuts = cuts; wsNotes = notes; wsMills = mills; wsMaterials = materials; wsDashboard = dashboard; wsRawMaterials = rawMaterials;
     el('sheetSyncStatus').textContent = dashboard.sheetSyncWarning || ''; el('sheetSyncStatus').hidden = !dashboard.sheetSyncWarning;
     if (wsSelectedMill && !mills.some(item => item.number === wsSelectedMill)) wsSelectedMill = '';
@@ -239,7 +239,7 @@
     }
     document.querySelectorAll('#settingList > article').forEach(card => card.hidden = !!query && !card.textContent.toLowerCase().includes(query));
   }
-  function wsRenderAll() {wsRefreshStockPreview();betaRefresh();wsRenderDashboard(); wsRenderMills(); wsRenderInventory(); wsRenderInventoryMaterials(); wsRenderMaterials(); wsRenderRawMaterials(); wsRenderNotes(); wsRenderCuts(); wsRenderReports(); feedbackRender(); wsFilterFeeds();}
+  function wsRenderAll() {wsRefreshStockPreview();betaRefresh();wsRenderDashboard(); wsRenderMills(); wsRenderInventory(); wsRenderInventoryMaterials(); wsRenderMaterials(); wsRenderRawMaterials(); wsRenderNotes(); wsRenderCuts(); wsRenderReports(); feedbackRender();renderDrawingDownloads(); wsFilterFeeds();}
   function wsShowMillPhoto() {
     const img = el('millImagePreview'); img.hidden = !wsMillPhoto; el('removeMillImage').hidden = !wsMillPhoto;
     if (wsMillPhoto) img.src = wsMillPhoto; else img.removeAttribute('src');
@@ -556,15 +556,15 @@
   const wsDrawingTypes={pdf:'application/pdf',svg:'image/svg+xml',dxf:'application/dxf',dwg:'image/vnd.dwg',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp'};
   function wsAppendDrawings(target,item) {
     if(!item.drawingIds?.length)return;const list=wsNode('div',null,'drawing-list');list.append(wsNode('p','Drawings ('+item.drawingIds.length+')','hint'));
-    for(const id of item.drawingIds){const file=wsDrawingFiles.find(row=>row.id===id);if(!file)continue;const row=wsNode('div',null,'drawing-file');row.append(wsNode('span',file.name),wsButton('Download',()=>wsOpenDrawing(id,false)));row.lastChild.setAttribute('aria-label','Download '+file.name);
+    for(const id of item.drawingIds){const file=wsDrawingFiles.find(row=>row.id===id);if(!file)continue;const row=wsNode('div',null,'drawing-file');row.append(wsNode('span',file.name),wsButton('Download',async event=>{const button=event?.currentTarget;try{if(button)button.disabled=true;await wsOpenDrawing(id,false,item.id);}finally{if(button)button.disabled=false;}}));row.lastChild.setAttribute('aria-label','Download '+file.name);
       if(['image/png','image/jpeg','image/webp'].includes(file.type)){const preview=wsButton('Preview',()=>wsOpenDrawing(id,true));preview.setAttribute('aria-label','Preview '+file.name);row.append(preview);}list.append(row);
     }target.append(list);
   }
-  async function wsOpenDrawing(id,preview) {
-    try {const file=await rpc('getCutDrawing',id),bytes=Uint8Array.from(atob(file.data),char=>char.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:file.type}));
+  async function wsOpenDrawing(id,preview,jobId) {
+    try {const file=await (preview||localDatabase().kind!=='shared'?rpc('getCutDrawing',id):rpc('downloadCutDrawing',jobId,id)),bytes=Uint8Array.from(atob(file.data),char=>char.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:file.type}));
       if(preview&&['image/png','image/jpeg','image/webp'].includes(file.type)){
         if(wsPreviewUrl)URL.revokeObjectURL(wsPreviewUrl);wsPreviewUrl=url;el('drawingPreviewImage').src=url;el('drawingPreviewImage').alt=file.name;el('drawingPreviewTitle').textContent=file.name;el('drawingPreviewDialog').showModal();
-      }else {const link=wsNode('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+      }else {const link=wsNode('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);if(token&&localDatabase().kind==='shared')await refreshDrawingDownloads();}
     }catch(error){el('adminStatus').textContent=message(error);}
   }
   function wsRenderDrawingEditor() {
