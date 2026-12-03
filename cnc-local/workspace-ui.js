@@ -448,7 +448,7 @@
       const size=['length','width','thickness'].map(key=>item[key]||'—').join(' × ');
       if(item.editedBy||item.approvedBy)card.append(wsNode('p','Added/edited by: '+(item.editedBy||'Not recorded')+' · Approved by: '+(item.approvedBy||'Not recorded'),'hint'));
       card.append(wsNode('p','Quantity: '+item.quantity+' · Material: '+(item.material||'Not specified')),wsNode('p','Size: '+size+' inch','hint'));if(item.notes)card.append(wsNode('p',item.notes,'note-body'));
-      wsAppendDrawings(card,item);
+      jobAppendPartImage(card,item);wsAppendDrawings(card,item);
       {
         const original={id:item.id,version:item.version},actions=wsNode('div',null,'actions');
         const label=wsNode('label','Priority','cut-priority-label'),priority=wsNode('select');priority.setAttribute('aria-label','Priority for '+item.title);
@@ -468,6 +468,7 @@
   function wsOpenCut(item) {
     if(adminBusy)return;wsJobSizingName=item?.sizingDrawingName||'';el('jobSizingDrawing').value='';wsCutOriginal=item?{id:item.id,version:item.version}:null;
     for(const name of ['title','material','quantity','length','width','thickness','notes','priority','revisionNumber'])el('cut'+name[0].toUpperCase()+name.slice(1)).value=item?.[name]??((name==='quantity'||name==='revisionNumber')?'1':name==='priority'?'normal':'');
+    jobPartImage=item?.partImage||'';el('jobPartImageUpload').value='';el('jobPartImageStatus').textContent='';jobShowPartImage();
     wsDrawingIds=(item?.drawingIds||[]).slice();wsNewDrawingFiles=[];el('cutDrawingUpload').value='';el('cutDrawingStatus').textContent='';
     el('planReporter').value='';el('jobApprovedBy').value=item?.approvedBy||'';el('jobDrawingUnits').value=item?.drawingUnits||'inch';wsJobSizingName=item?.sizingDrawingName||'';jobSize=null;wsRenderDrawingEditor();
     el('cutEditorTitle').textContent=item?'Edit cut':'Add cut';el('cutStatus').textContent='';el('cutEditor').hidden=false;el('cutTitle').focus();
@@ -486,7 +487,7 @@
     el('cancelCut').addEventListener('click',()=>{if(!adminBusy){el('cutEditor').hidden=true;wsCutOriginal=null;}});
     el('cutForm').addEventListener('submit',async event=>{
       event.preventDefault();if(adminBusy)return;const record={};for(const name of ['title','material','quantity','length','width','thickness','notes','priority','revisionNumber'])record[name]=el('cut'+name[0].toUpperCase()+name.slice(1)).value;
-      record.editedBy=el('planReporter').value;record.approvedBy=el('jobApprovedBy').value;record.drawingUnits=el('jobDrawingUnits').value;record.cadSize=jobSize;
+      record.partImage=jobPartImage;record.editedBy=el('planReporter').value;record.approvedBy=el('jobApprovedBy').value;record.drawingUnits=el('jobDrawingUnits').value;record.cadSize=jobSize;
       record.drawingIds=wsDrawingIds.slice();record.newDrawings=wsNewDrawingFiles.slice();
       setBusy(true);el('cutFields').disabled=true;el('cutStatus').textContent='Saving cut…';
       try {await jobEnsureSize();record.cadSize=jobSize;await rpc('reportSaveJob',record,wsCutOriginal,{reporter:el('planReporter').value});if(!wsCutOriginal)el('cutFilter').value='pending';el('globalSearch').value='';el('cutEditor').hidden=true;wsCutOriginal=null;await refreshWorkspaceData();}
@@ -549,7 +550,7 @@
   function wsRenderDashboardCuts() {
     const pending=wsCuts.filter(item=>!item.completed);el('dashboardCuts').replaceChildren();el('dashboardCutCount').textContent=pending.length+' to do · '+wsCuts.filter(item=>item.completed).length+' completed · Planned cutting order';
     if(!pending.length)el('dashboardCuts').append(wsNode('p','No pending cuts. Add a cut to plan the next job.','empty-state'));
-    pending.slice(0,6).forEach((item,index)=>{const row=wsNode('div',null,'dashboard-cut');row.append(wsNode('strong','#'+(index+1)+' · '+item.title),wsNode('span',wsPriorities[item.priority]||'Normal','badge priority-'+(item.priority||'normal')),wsNode('p','Quantity: '+item.quantity+(item.material?' · '+item.material:'')+' · Revision: '+(item.revisionNumber??1),'hint'),wsButton('Mark done',()=>wsReportDone(item)));wsAppendDrawings(row,item);el('dashboardCuts').append(row);});
+    pending.slice(0,6).forEach((item,index)=>{const row=wsNode('div',null,'dashboard-cut');row.append(wsNode('strong','#'+(index+1)+' · '+item.title),wsNode('span',wsPriorities[item.priority]||'Normal','badge priority-'+(item.priority||'normal')),wsNode('p','Quantity: '+item.quantity+(item.material?' · '+item.material:'')+' · Revision: '+(item.revisionNumber??1),'hint'),wsButton('Mark done',()=>wsReportDone(item)));jobAppendPartImage(row,item);wsAppendDrawings(row,item);el('dashboardCuts').append(row);});
   }
 
   const wsDrawingTypes={pdf:'application/pdf',svg:'image/svg+xml',dxf:'application/dxf',dwg:'image/vnd.dwg',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp'};

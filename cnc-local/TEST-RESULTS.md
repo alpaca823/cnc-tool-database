@@ -1,3 +1,7 @@
+# v1.16.8 validation
+
+Passed: 28 backend cases, including part-photo format/size validation, atomic rejection, separation from CAD attachments, legacy edits/imports, backups/portable data and undo. Both editions passed part-photo browser checks for upload resizing, preview, invalid upload preservation, queue/Dashboard rendering, completion-drawing separation, cancel/remove/save, actual offline copy reopening, admin undo and mobile/reload persistence. Existing job-form regressions passed. Live API v24 rejects unsafe part photos without changing public shop data. Build and whitespace checks passed.
+
 # v1.16.7 validation
 
 Passed: 27 backend cases; both-edition drawing workspace checks confirming no beta tab/panel for visitors or admins, unknown beta navigation ignored, public DWG/DXF/SVG placement, offline drawing conversion, bounds, stock recording/undo and mobile layout; both-edition job completion regressions. Build and whitespace checks passed. Server deployment changes only shaped-remnant error guidance; inventory rules and stored data are unchanged.

@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.16.8",
+    "notes": [
+      "Add a part photo to jobs and see it in the queue and Dashboard."
+    ]
+  },
+  {
     "version": "1.16.7",
     "notes": [
       "Removed the empty Beta Testing tab."

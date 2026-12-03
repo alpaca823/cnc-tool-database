@@ -321,3 +321,13 @@ test('feedback is public to submit, private to admins, safe in backups and exclu
  f.conflict();assert.equal((await f.call('submitFeedback',{message:'Conflict must not save'})).ok,false);assert.deepEqual(f.getState(),before);
  const full={...backup,feedback:Array.from({length:1000},(_,i)=>({id:'feedback-'+i,createdAt:'2026-12-01T00:00:00.000Z',name:'',message:'Stored message'}))};await f.ok('adminImportBackup',token,full);const filled=structuredClone(f.getState());assert.equal((await f.call('submitFeedback',{message:'Over capacity'})).ok,false);assert.deepEqual(f.getState(),filled);await f.ok('adminDeleteFeedback',token,'feedback-0');await f.ok('submitFeedback',{message:'Space available'});assert.equal((await f.ok('adminListFeedback',token)).length,1000);
 });
+
+test('part photos validate, remain separate from drawings and survive backups, older edits and undo',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201'),partImage='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7l8AAAAASUVORK5CYII=';
+ const record={title:'Photo part',quantity:1,material:'Other',thickness:'.5',editedBy:'Student',approvedBy:'Mentor',partImage};await f.ok('reportSaveJob',record,null,{});let job=(await f.ok('getCuts'))[0];assert.equal(job.partImage,partImage);assert.deepEqual(job.drawingIds,[]);assert.equal(job.length,undefined);
+ for(const invalid of ['https://example.com/part.png','data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',{},'x'.repeat(250001),'data:image/png;base64,YmFk']){const before=structuredClone(f.getState());assert.equal((await f.call('reportSaveJob',{...record,partImage:invalid},job,{})).ok,false);assert.deepEqual(f.getState(),before);}
+ const backup=await f.ok('adminExportBackup',token);assert.equal(backup.cuts[0].partImage,partImage);assert.equal((await f.ok('adminPortableData',token)).cuts[0].partImage,partImage);await f.ok('adminImportBackup',token,backup);job=(await f.ok('getCuts'))[0];
+ await f.ok('reportSaveCut',{title:'Older client edit',quantity:1},job,{});job=(await f.ok('getCuts'))[0];assert.equal(job.partImage,partImage);
+ await f.ok('reportSaveCut',{...job,partImage:''},job,{});assert.equal('partImage' in (await f.ok('getCuts'))[0],false);await f.ok('adminUndoReport',token,(await f.ok('adminListReports',token))[0]);assert.equal((await f.ok('getCuts'))[0].partImage,partImage);
+ const old=await f.ok('adminExportBackup',token);delete old.cuts[0].partImage;await f.ok('adminImportBackup',token,old);assert.equal('partImage' in (await f.ok('getCuts'))[0],false);
+});

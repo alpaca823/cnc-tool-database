@@ -2,6 +2,11 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.16.8
+
+- Added a dedicated optional part photo upload, preview and removal control to Add/Edit job. JPG/PNG/WebP files are resized using the existing photo pipeline and shown in the Job Queue and Dashboard.
+- Photos are saved in job records, JSON backups, offline copies and undo history. They are separate from CAD attachments and do not affect automatic sizing or completion drawing selection. Legacy jobs remain compatible.
+
 ## 1.16.7
 
 - Removed the empty Beta Testing tab and its route for all users, including admins. Public drawing placement remains available through Materials, Inventory and job completion.

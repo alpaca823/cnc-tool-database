@@ -19,3 +19,13 @@ async function jobEnsureSize(){await jobSizePromise;if(jobSizeError)throw Error(
 el('jobSizingDrawing').addEventListener('change',()=>{jobSizePromise=jobCalculateSize();});el('jobDrawingUnits').addEventListener('change',()=>{jobSizePromise=jobCalculateSize();});
 
 el('viewDrawingExample').addEventListener('click',()=>el('drawingExampleDialog').showModal());el('closeDrawingExample').addEventListener('click',()=>el('drawingExampleDialog').close());
+
+let jobPartImage='';
+function jobShowPartImage(){const image=el('jobPartImagePreview');image.hidden=!jobPartImage;el('removeJobPartImage').hidden=!jobPartImage;if(jobPartImage)image.src=jobPartImage;else image.removeAttribute('src');}
+function jobAppendPartImage(parent,job){if(!job.partImage)return;const image=wsNode('img');image.className='job-part-image';image.src=job.partImage;image.alt='Part photo · '+job.title;image.loading='lazy';parent.append(image);}
+el('jobPartImageUpload').addEventListener('change',async()=>{
+ const file=el('jobPartImageUpload').files[0];if(!file||adminBusy)return;const original=wsCutOriginal;
+ setBusy(true);el('cutFields').disabled=true;el('jobPartImageStatus').textContent='Preparing part photo…';
+ try{const data=await prepareImage(file);if(wsCutOriginal!==original||el('cutEditor').hidden)return;jobPartImage=data;jobShowPartImage();el('jobPartImageStatus').textContent='Part photo ready. Save the job to keep it.';}catch(error){el('jobPartImageStatus').textContent=message(error);}finally{el('jobPartImageUpload').value='';el('cutFields').disabled=false;setBusy(false);}
+});
+el('removeJobPartImage').addEventListener('click',()=>{if(adminBusy)return;jobPartImage='';jobShowPartImage();el('jobPartImageStatus').textContent='Part photo removed. Save the job to keep this change.';});

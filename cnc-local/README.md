@@ -8,6 +8,8 @@ Visitors can browse, manage jobs and report cuts or broken mills. Admins maintai
 
 ## Jobs and drawings
 
+Add an optional part photo when creating or editing a job. JPG/PNG/WebP uploads are resized, displayed in the queue and Dashboard, and included in backups/offline copies. Photos are separate from CAD attachments and do not determine cutting geometry.
+
 Jobs include an editable revision number (starting at 1), shown in the Job Queue and Dashboard. It does not increase automatically. Jobs require material (a saved entry or Other), decimal thickness, Added / edited by and Approved by. Use clean part geometry at 1:1 scale, one view, without dimensions, labels or borders. Confirm drawing units and the calculated size. View example shows a sample drawing.
 
 DWG/DXF/SVG can supply automatic dimensions. Other supported attachments can be stored without automatic sizing. Each job allows up to 3 files, totaling 5 MB. When completing a job, visitors select stock and that job’s drawing when one exists. No drawing/non-CAD attachments use a confirmed whole stock piece. Only admins may complete without selections.

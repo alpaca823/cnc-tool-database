@@ -316,6 +316,7 @@
       const drawingIds=record.drawingIds===undefined?[]:record.drawingIds;
       if(!Array.isArray(drawingIds)||drawingIds.length>3||drawingIds.some(id=>typeof id!=='string'||!id||id.length>100)||new Set(drawingIds).size!==drawingIds.length)throw new Error('A cut can have up to 3 unique drawings.');
       item.drawingIds=drawingIds.slice();
+      const partImage=validateImage(record.partImage,'Part photo');if(partImage!==null)item.partImage=partImage;
       for (const [name,max] of [['material',200],['notes',2000],['editedBy',80],['approvedBy',80],['sizingDrawingName',200],['drawingUnits',10]]) {
         if (record[name] !== undefined && (typeof record[name] !== 'string' || record[name].length > max)) throw new Error(name + ' is too long or invalid.');
         item[name] = (record[name] || '').trim();
