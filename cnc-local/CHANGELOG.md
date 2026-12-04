@@ -2,6 +2,11 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.16.10
+
+- Added an admin-editable low-stock threshold per material sheet/size entry. Positive quantities at or below the threshold show Low stock; zero remains Out of stock. Blank thresholds keep out-of-stock alerts only.
+- Material alerts now appear on the Dashboard and matching status is shown in Materials/Inventory. Thresholds survive backups and source-piece cuts; new remnants start without an inherited threshold.
+
 ## 1.16.9
 
 - Added admin-only Job Queue drawing download activity grouped by job, with a count and last successful request time for each drawing. Zero/Never is shown when no tracked request exists.

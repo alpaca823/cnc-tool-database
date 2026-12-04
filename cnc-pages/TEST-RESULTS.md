@@ -1,3 +1,7 @@
+# v1.16.10 validation
+
+Passed: 30 backend tests, including threshold validation/protected edits, legacy-client preservation, backup/portable persistence, and rectangular/shaped cuts retaining source thresholds without passing them to new remnants. Both editions passed browser checks for editing inclusive thresholds, clearing/zero behavior, Dashboard/Inventory/Materials status, backup/offline snapshots, public roles, mobile layout and reload. Existing inventory/material and Dashboard spacing regressions passed. Live API v26 rejects unauthorized/invalid threshold edits without changing inventory. Build and whitespace checks passed. Beta Testing remains off.
+
 # v1.16.9 validation
 
 Passed: 29 backend cases, including per-job/drawing totals across fresh and concurrent simulated requests; zero changes for preview/background reads, invalid references and failed counter requests; admin-only access; and no counters in workspace data, backups or portable data. Both editions passed browser checks for Download-only tracking, count/time display grouped by job, shared-file separation, refresh, failure behavior, previews/background/offline exclusion, logout privacy and mobile/long-filename layout. Existing drawing upload/preview/download/offline, job-completion and What’s new checks passed. Beta Testing remains absent.

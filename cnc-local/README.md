@@ -27,3 +27,5 @@ For development, release commands, Codex/Claude Code instructions and team owner
 Use **Send feedback** in the sidebar to submit a message with an optional name. Only logged-in admins can read, refresh or delete messages under **Settings → Feedback inbox**. Feedback stays with the installation where it was submitted. Admin JSON backups include the inbox; portable HTML snapshots exclude it. Importing an older backup without feedback leaves the existing inbox intact.
 
 Drawing download tracking is available only on the shared website. Offline downloads are not counted, and server totals are never included in offline copies or JSON backups.
+
+Admins can set **Low-stock alert at** when adding/editing a sheet entry in Materials. The threshold applies to that size/batch’s piece count; low means a positive quantity at or below the threshold, while zero remains out of stock. Leave it blank for out-of-stock alerts only. Status appears in Materials, Inventory and Dashboard alerts. New cut remnants start without a threshold; source entries keep theirs.

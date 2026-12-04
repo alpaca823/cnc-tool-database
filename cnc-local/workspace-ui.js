@@ -111,6 +111,8 @@
       if (note) card.append(wsNode('span',note,'hint')); return card;
     }));
   }
+  function wsMaterialStockStatus(item){return item.quantity===0?'out':item.reorderLevel!==undefined&&item.quantity<=item.reorderLevel?'low':'in';}
+  function wsMaterialStockBadge(item){return wsStock({stockStatus:wsMaterialStockStatus(item)});}
   function wsPurchaseLink(item) {
     const link = wsNode('a','Buy this mill','purchase-link');
     link.href = item.purchaseUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
@@ -120,13 +122,15 @@
   function wsRenderDashboard() {
     wsStats('dashboardStats', [['Mills',wsDashboard.mills,'Tools in your library'],['Materials',wsDashboard.materials,'Shared material records'],['Cutting settings',wsDashboard.settings,'Saved mill/material pairs'],['Tools on hand',wsDashboard.unitsInStock,'From counted tools']]);
     const stock = wsMills.filter(item => item.stockStatus === 'low' || item.stockStatus === 'out');
+    const materialStock=wsRawMaterials.filter(item=>wsMaterialStockStatus(item)!=='in');
     el('dashboardStock').replaceChildren();
-    if (!stock.length) el('dashboardStock').append(wsNode('p',wsDashboard.trackedMills ? 'No counted tools are low or out of stock.' : 'No tool counts yet. Record quantities in Inventory to track tool availability.','empty-state'));
+    if (!stock.length&&!materialStock.length) el('dashboardStock').append(wsNode('p',wsDashboard.trackedMills ? 'No counted tools are low or out of stock.' : 'No tool counts yet. Record quantities in Inventory to track tool availability.','empty-state'));
     stock.slice(0,8).forEach(item => {
       const row = wsNode('div',null,'stock-attention'); row.append(wsNode('span',(item.name || 'Mill ' + item.number) + ' · ' + item.quantity + ' on hand'),wsStock(item));
       if (item.purchaseUrl) row.append(wsPurchaseLink(item));
       row.append(wsButton('View',() => {wsGo('inventory'); if (token) wsSelectInventory(item.number);})); el('dashboardStock').append(row);
     });
+    materialStock.slice(0,8).forEach(item=>{const row=wsNode('div',null,'stock-attention');row.dataset.materialStockId=item.id;row.append(wsNode('span','Material: '+item.material+' · '+item.length+' × '+item.width+' inch · '+item.quantity+' pieces'),wsMaterialStockBadge(item),wsButton('View material',()=>{wsSelectedMaterialName=item.material;wsGo('materials');}));el('dashboardStock').append(row);});
     wsRenderDashboardCuts();
     wsStats('inventoryStats',[['Counted mills',wsDashboard.trackedMills],['Mills on hand',wsDashboard.unitsInStock],['Low mill inventory',wsDashboard.lowStock],['Mills out of stock',wsDashboard.outOfStock],['Material pieces',wsRawMaterials.reduce((total,item)=>total+item.quantity,0)],['Material stock entries',wsRawMaterials.length]]);
   }
@@ -190,7 +194,7 @@
     items.forEach(item=>{
       const row=wsNode('tr');row.dataset.stockId=item.id;const name=wsNode('td');name.append(wsNode('strong',item.material));
       row.append(name,wsNode('td',item.length+' × '+item.width+(item.cutouts?.length?' · shaped remnant (bounds)':'')),wsNode('td',item.thickness||'Not specified'),wsNode('td',String(item.quantity)));
-      const status=wsNode('td');status.append(wsNode('span',item.quantity>0?'In stock':'Out of stock','badge '+(item.quantity>0?'in':'out')));row.append(status);
+      const status=wsNode('td');status.append(wsMaterialStockBadge(item));if(item.reorderLevel!==undefined)status.append(wsNode('p','Alert at: '+item.reorderLevel,'hint'));row.append(status);
       const actions=wsNode('td');if(item.quantity>0)actions.append(wsButton(item.cutouts?.length?'Use whole piece':'Record cut',()=>wsOpenSheetCut(item)));
       if(item.quantity>0)actions.append(wsButton('Place drawing',()=>{betaStockId=item.id;wsGo('placement');}));
       actions.append(wsButton('View material',()=>{wsSelectedMaterialName=item.material;wsGo('materials');}));
@@ -342,7 +346,7 @@
       const row = wsNode('tr'); const material = wsNode('td'); const identity = wsNode('div',null,'tool-identity');
       if (item.materialImage) {const img = wsNode('img'); img.className = 'tool-thumb'; img.src = item.materialImage; img.alt = ''; identity.append(img);}
       identity.append(wsNode('strong',item.material)); material.append(identity);material.append(wsStockPreviewButton(item));
-      const quantity = wsNode('td'); quantity.append(wsNode('span',String(item.quantity),'badge ' + (item.quantity === 0 ? 'out' : 'in')));
+      const quantity = wsNode('td'); quantity.append(wsNode('span',String(item.quantity),'badge ' + wsMaterialStockStatus(item)));if(item.reorderLevel!==undefined)quantity.append(wsNode('p',(wsMaterialStockStatus(item)==='low'?'Low stock · ':'')+'Alert at: '+item.reorderLevel,'hint'));
       const noteCell = wsNode('td'); const note = wsNode('span',item.notes || '—','raw-material-note'); note.title = item.notes || ''; noteCell.append(note);
       row.append(material,wsNode('td',item.length + ' × ' + item.width+(item.cutouts?.length?' · shaped remnant (bounds)':'')),wsNode('td',item.thickness || 'Not specified'),quantity,wsNode('td',item.location || '—'),noteCell);
       const actions = wsNode('td');
@@ -359,7 +363,7 @@
       if (item) wsSelectedMaterialName = item.material;
       wsGo('materials');el('sheetCutEditor').hidden=true;wsSheetCutOriginal=null; wsRawEditorOpen = true; el('rawMaterialEditor').hidden = false;
       el('rawMaterialForm').reset(); wsRawOriginal = item ? {id:item.id,version:item.version} : null;
-      const fields = {material:'rawMaterialMaterial',length:'rawMaterialLength',width:'rawMaterialWidth',thickness:'rawMaterialThickness',quantity:'rawMaterialQuantity',location:'rawMaterialLocation',notes:'rawMaterialNotes'};
+      const fields = {material:'rawMaterialMaterial',length:'rawMaterialLength',width:'rawMaterialWidth',thickness:'rawMaterialThickness',quantity:'rawMaterialQuantity',reorderLevel:'rawMaterialReorderLevel',location:'rawMaterialLocation',notes:'rawMaterialNotes'};
       Object.entries(fields).forEach(([key,id]) => el(id).value = item && item[key] != null ? item[key] : '');
       if (!item) el('rawMaterialMaterial').value = wsSelectedMaterialName;
       el('rawMaterialEditorTitle').textContent = item ? 'Edit sheet entry' : 'Add sheet entry'; el('rawMaterialStatus').textContent = '';
@@ -387,7 +391,7 @@
     el('cancelRawMaterialEdit').addEventListener('click',() => {if (!adminBusy) {wsRawOriginal = null; wsRawEditorOpen = false; el('rawMaterialEditor').hidden = true;}});
     el('rawMaterialForm').addEventListener('submit',async event => {
       event.preventDefault(); if (!token || adminBusy) return;
-      const record = {material:el('rawMaterialMaterial').value,length:el('rawMaterialLength').value.trim(),width:el('rawMaterialWidth').value.trim(),thickness:el('rawMaterialThickness').value.trim(),quantity:el('rawMaterialQuantity').value,location:el('rawMaterialLocation').value.trim(),notes:el('rawMaterialNotes').value};
+      const record = {material:el('rawMaterialMaterial').value,length:el('rawMaterialLength').value.trim(),width:el('rawMaterialWidth').value.trim(),thickness:el('rawMaterialThickness').value.trim(),quantity:el('rawMaterialQuantity').value,reorderLevel:el('rawMaterialReorderLevel').value,location:el('rawMaterialLocation').value.trim(),notes:el('rawMaterialNotes').value};
       const active = token; setBusy(true); el('rawMaterialStatus').textContent = 'Saving sheet entry…';
       try {
         await rpc('adminSaveRawMaterial',active,record,wsRawOriginal); if (token !== active) return;

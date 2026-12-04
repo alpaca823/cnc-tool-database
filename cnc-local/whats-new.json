@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.16.10",
+    "notes": [
+      "Set low-stock alerts for material stock entries in Materials.",
+      "Low and out-of-stock materials now appear in Dashboard inventory alerts."
+    ]
+  },
+  {
     "version": "1.16.9",
     "notes": [
       "Admins can see drawing download counts and last download times grouped by job.",

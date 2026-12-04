@@ -165,6 +165,7 @@
     const quantity = optionalInteger(record.quantity,'Sheet quantity',0);
     if (quantity === undefined) throw new Error('Sheet quantity is required and must be a whole number of at least 0.');
     result.quantity = quantity;
+    const reorderLevel=optionalInteger(record.reorderLevel,'Material low-stock threshold',0);if(reorderLevel!==undefined)result.reorderLevel=reorderLevel;
     for (const [name,max,label] of [['location',160,'Location'],['notes',2000,'Raw material notes']]) {
       if (record[name] != null && typeof record[name] !== 'string') throw new Error(label + ' must be text.');
       result[name] = typeof record[name] === 'string' ? record[name].trim() : '';
@@ -412,7 +413,7 @@
     if(remainder!==null){
       if(!remainder||typeof remainder!=='object'||Array.isArray(remainder))throw new Error('Enter a valid leftover size or use the whole piece.');
       if(state.rawMaterials.length>=MAX_SETTINGS)throw new Error('The sheet list is full. No quantity has been changed.');
-      leftover=validateRawMaterial({...source,length:remainder.length,width:remainder.width,quantity:1});
+      leftover=validateRawMaterial({...source,length:remainder.length,width:remainder.width,quantity:1,reorderLevel:undefined});
       const l=Number(leftover.length),w=Number(leftover.width),sl=Number(source.length),sw=Number(source.width);
       if(!((l<=sl&&w<=sw)||(l<=sw&&w<=sl))||l*w>=sl*sw)throw new Error('The leftover must fit inside the original piece and be smaller.');
       leftover.id=uid();leftover.version=uid();
@@ -427,7 +428,7 @@
       if(state.rawMaterials.length>=MAX_SETTINGS)throw new Error('The sheet list is full.');
       const outlines=Array.isArray(outline?.[0]?.[0])?outline:[outline];
       const cutouts=window.cncStockGeometry.validate([...(source.cutouts||[]),...outlines],Number(source.length),Number(source.width));
-      const leftover=validateRawMaterial({...source,quantity:1,cutouts});leftover.id=uid();leftover.version=uid();
+      const leftover=validateRawMaterial({...source,quantity:1,cutouts,reorderLevel:undefined});leftover.id=uid();leftover.version=uid();
       const change={key:source.id,beforeVersion:source.version,afterVersion:uid(),quantityBefore:source.quantity};
       appendReport(state,'material','Drawing cut · '+source.material,change,leftover,{...meta,details:meta.details===undefined?'Recorded a drawing footprint cut. Dimensions describe the original footprint.':meta.details});
       source.quantity--;source.version=change.afterVersion;state.rawMaterials.push(leftover);if(commitNow)commit(state);return leftover.id;
@@ -942,7 +943,8 @@
       const index = original == null ? -1 : originalRawMaterialIndex(state.rawMaterials,original);
       const previous=index<0?null:state.rawMaterials[index];
       if(previous?.cutouts?.length&&(Number(record.length)!==Number(previous.length)||Number(record.width)!==Number(previous.width)))throw new Error('A shaped remnant footprint cannot be resized.');
-      const item = validateRawMaterial(previous?.cutouts?.length?{...record,cutouts:previous.cutouts}:record);
+      const threshold=Object.prototype.hasOwnProperty.call(record,'reorderLevel')?record.reorderLevel:previous?.reorderLevel;
+      const item = validateRawMaterial(previous?.cutouts?.length?{...record,reorderLevel:threshold,cutouts:previous.cutouts}:{...record,reorderLevel:threshold});
       if (!state.materials.some(material => material.name === item.material)) throw new Error('Choose a saved material from the material list. Add the material first if it is missing.');
       item.id = index < 0 ? uid() : state.rawMaterials[index].id;
       item.version = uid();

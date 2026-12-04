@@ -347,3 +347,15 @@ test('download requests count by job/drawing only on success; private stats neve
  await f.ok('adminImportBackup',token,backup);assert.equal((await f.ok('adminListDrawingDownloads',token)).find(r=>r.job_id===jobs[0].id).download_count,13);
  await f.ok('adminLogout',token);assert.equal((await f.call('adminListDrawingDownloads',token)).ok,false);
 });
+
+test('material thresholds validate, preserve legacy edits/backups and stay with source entries rather than new remnants',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');await f.ok('adminSaveMaterial',token,{name:'Sheet'},null);const record={material:'Sheet',length:96,width:48,quantity:3,reorderLevel:'2'};
+ assert.equal((await f.call('adminSaveRawMaterial','forged',record,null)).ok,false);await f.ok('adminSaveRawMaterial',token,record,null);let source=(await f.ok('getRawMaterials'))[0];assert.equal(source.reorderLevel,2);
+ for(const reorderLevel of [-1,1.5,'1/2','NaN',true,{}]){const before=structuredClone(f.getState());assert.equal((await f.call('adminSaveRawMaterial',token,{...source,reorderLevel},source)).ok,false);assert.deepEqual(f.getState(),before);}
+ const oldEdit={...source,notes:'Older client'};delete oldEdit.reorderLevel;await f.ok('adminSaveRawMaterial',token,oldEdit,source);source=(await f.ok('getRawMaterials'))[0];assert.equal(source.reorderLevel,2);
+ const backup=await f.ok('adminExportBackup',token);assert.equal(backup.rawMaterials[0].reorderLevel,2);assert.equal((await f.ok('adminPortableData',token)).rawMaterials[0].reorderLevel,2);await f.ok('adminImportBackup',token,backup);source=(await f.ok('getRawMaterials'))[0];
+ await f.ok('reportMaterialCut',source,{length:12,width:12},{});let rows=await f.ok('getRawMaterials');assert.equal(rows.find(r=>r.id===source.id).reorderLevel,2);assert.equal(rows.find(r=>r.id!==source.id).reorderLevel,undefined);await f.ok('adminUndoReport',token,(await f.ok('adminListReports',token))[0]);source=(await f.ok('getRawMaterials'))[0];assert.equal(source.quantity,3);assert.equal(source.reorderLevel,2);
+ await f.ok('reportShapeCut',source,[[[1,1],[4,1],[4,4],[1,4]]],{});rows=await f.ok('getRawMaterials');assert.equal(rows.find(r=>r.id!==source.id).reorderLevel,undefined);source=rows.find(r=>r.id===source.id);
+ await f.ok('adminSaveRawMaterial',token,{...source,reorderLevel:0},source);source=(await f.ok('getRawMaterials')).find(r=>r.id===source.id);assert.equal(source.reorderLevel,0);await f.ok('adminSaveRawMaterial',token,{...source,reorderLevel:''},source);assert.equal((await f.ok('getRawMaterials')).find(r=>r.id===source.id).reorderLevel,undefined);
+ const legacy=await f.ok('adminExportBackup',token);legacy.rawMaterials.forEach(r=>delete r.reorderLevel);await f.ok('adminImportBackup',token,legacy);assert.ok((await f.ok('getRawMaterials')).every(r=>r.reorderLevel===undefined));
+});
