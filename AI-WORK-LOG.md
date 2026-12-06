@@ -17,10 +17,10 @@ Copy this format for a new task:
 
 ## 2026-12-05 — Stepover and direct AI maintenance instructions
 - Version: 1.16.11
-- Status: In progress
+- Status: Complete
 - Requested: Add stepover to mill settings; make AGENTS.md direct and provide a place for AI work records.
 - Changed: Optional stepover in inches in cutting-setting validation, editing, results and saved cards; legacy metric conversion and older-client preservation. Rewrote AGENTS.md as direct rules, created this log, added the CLAUDE.md shared-rule bridge and included these files in source packages.
 - Files: `cnc-local/local-core.js`, `app-shell.html`, backend/browser tests, AI instruction/log files, packaging and release metadata; generated supported-edition outputs rebuilt.
 - Verification: 31 backend cases passed. Existing plunge/mist and Feeds & Speeds admin browser checks passed. New stepover browser checks passed in both editions after correcting the test’s seeded option-list setup.
-- Deployment: Supabase API v27 deployed; live invalid-stepover validation passed with shop data unchanged. Website publication is pending the release push.
-- Remaining: Publish and verify the website; finalize this entry and create immutable release packages.
+- Deployment: Supabase API v27 deployed; live invalid-stepover validation passed with shop data unchanged. GitHub Pages [run 47589301667](https://github.com/alpaca823/cnc-tool-database/actions/runs/47589301667) succeeded. The live v1.16.11 website matched the exact generated build; stepover controls were present and Beta Testing remained off.
+- Remaining: None.
