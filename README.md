@@ -1,4 +1,4 @@
-# CNC Database — v1.16.10
+# CNC Database — v1.16.11
 
 A robotics shop database for mills, feeds & speeds, tool and material inventory, drawings, jobs and notes. A mentor must be present for CNC cutting.
 
@@ -49,3 +49,5 @@ If the assistant changed shared server code, an authorized maintainer must also 
 GitHub write access, Supabase management access and the app’s admin login are three separate permissions. Transferring the repository alone does not hand over the database. Keep recovery details and tokens with the team, not in this README.
 
 GitHub’s [repository transfer guide](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository) and Supabase’s [access control guide](https://supabase.com/docs/guides/platform/access-control) cover the account-side steps.
+
+AI maintainers must read [AGENTS.md](AGENTS.md) and record changes, checks and deployment results in [AI-WORK-LOG.md](AI-WORK-LOG.md).

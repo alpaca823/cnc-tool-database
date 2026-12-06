@@ -2,6 +2,13 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.16.11
+
+- Rewrote AGENTS.md as direct maintenance rules, added AI-WORK-LOG.md for task/check/deployment records, and added a CLAUDE.md bridge to the same instructions.
+
+- Added optional stepover distance in inches to mill/material cutting settings, editing, saved-setting cards and public Feeds & Speeds results.
+- Stepover accepts positive decimal distances, survives backups/offline copies and older-client edits, and converts legacy metric backup values to inches. Older settings remain unspecified until entered.
+
 ## 1.16.10
 
 - Added an admin-editable low-stock threshold per material sheet/size entry. Positive quantities at or below the threshold show Low stock; zero remains Out of stock. Blank thresholds keep out-of-stock alerts only.

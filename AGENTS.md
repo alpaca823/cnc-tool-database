@@ -1,23 +1,57 @@
-# CNC Tool Database maintenance
+# Instructions for AI maintainers
 
-Support the local HTML and GitHub Pages/Supabase editions. The user discontinued Google Apps Script support in v1.14.1. Keep cnc-scripts and old numbered archives for reference, but do not rebuild or release Google editions. Preserve existing data and credentials. The default login is admin/Feds201, case-insensitive, replacing the old admin/admin fallback by explicit user request. Use canonical cnc-local sources and cnc-pages server generation. Run build-both.py and appropriate supported-edition tests. Keep versions synchronized and numbered release ZIPs immutable. Never expose server database keys. Keep the mentor notice. Shared and offline data remain independent; backups exclude passwords.
+Read this file before editing. Follow the user’s latest instructions.
 
-Every released change must increment the synchronized version and be recorded accurately in the root CHANGELOG.md. Include that log in both supported release packages. Never invent fixes.
+## Scope
 
-Visitors may manage all Cut List actions (add, edit, priority, order, reopen, delete, complete), record material cuts, and report broken mills. These public actions must remain logged and reversible only by admins; mill, material, note, and settings administration stays protected. Undo must never overwrite later changes.
+- Maintain both supported editions: local HTML and GitHub Pages/Supabase.
+- Keep Google Apps Script archived. Do not rebuild or deploy it.
+- Keep Beta Testing OFF. Restore its tab or add beta features only when the user explicitly asks.
+- Preserve existing shop data, credentials, backup compatibility and the mentor notice.
+- Do not transfer ownership or change account access unless asked.
+- Keep local/offline data independent from shared data. Do not imply they synchronize.
+- Never put credentials or server keys in README files, client configuration or work logs. Preserve the existing case-insensitive admin login and additional passwords.
 
-Each release must update cnc-local/whats-new.json with 1–3 short, factual bullets (at most 100 characters each) for the current version. Keep future ideas out of release highlights.
+## Edit the source, then build
 
-Drawing placement was promoted to public release v1.15.1. Visitors may place drawings and record shaped material cuts, with logging and admin-only conflict-safe undo. Material administration stays protected. The Beta Testing tab is removed. Do not recreate it or add features to a beta tab unless the user explicitly requests it. Future unreleased experiments belong in BETA-CHANGELOG.md and separate --beta packages, with no public version/highlight changes until released.
+- Edit shared markup in `cnc-local/app-shell.html`, styles in `workspace.css`, UI in `workspace-ui.js` and related JS modules.
+- Edit canonical data rules in `cnc-local/local-core.js`.
+- Edit shared API transport/handlers in `cnc-pages`. Use the existing authentication and storage design.
+- Run `python build-both.py`. Do not hand-edit generated HTML or `engine.mjs`.
+- Create mills only through Mills. Feeds & Speeds must select registered mills.
+- Store cutting distances in inches and rates in inches/minute. Preserve legacy metric-backup conversion. Stepover is an optional positive distance in inches.
 
-Read-only Materials stock previews remain public (since v1.14.25).
+## Preserve access and data rules
 
-New mills are created through the Mills tab. Feeds & Speeds must select an existing registered mill; saving settings must not create a mill implicitly. Preserve legacy backup restoration.
+- Let visitors manage Job Queue items, record material cuts and report broken mills. Log these actions. Only admins may undo them. Block undo if it would overwrite later edits.
+- Protect mill/material/library/settings/note administration with admin authentication. Keep stock previews public.
+- Require job material (saved material or Other), positive decimal thickness, Added / edited by and Approved by. Keep revision numbers editable; do not auto-increment them.
+- Derive job length/width from selected CAD bounds, rounded upward to whole inches. Keep part photos separate from CAD geometry and drawing attachments.
+- For job completion, list only that job’s drawings. Visitors must select stock and a drawing when attached. With no drawing, skip only drawing selection. Use CAD placement or confirmed whole-stock consumption as appropriate. Only admins may complete without selections.
+- Save stock changes and job completion atomically, with conflict-safe admin undo.
+- Keep material thresholds per stock entry. Preserve source thresholds during cuts; do not copy them to new remnants.
+- Let anyone submit feedback. Restrict inbox reads/deletion to admins. Clear private inbox data on logout. Include feedback only in admin JSON backups; preserve the inbox when importing an older backup without it. Exclude it from portable HTML/public data.
+- Keep drawing download totals server-side and admin-only. Count only successful dedicated Download-button requests. Exclude previews, background reads and offline downloads. Collect no names, IPs or visitor identifiers. Never include totals in public data, inventory backups, portable HTML or local storage. Clear private totals on logout. Increment atomically without changing the inventory revision.
 
-Mark done lists only the job’s drawings. Visitors must select stock and a drawing when one is attached; no drawing skips only drawing selection. CAD placement records a shaped cut; other/no drawings explicitly consume a whole stock piece. Only authenticated admins may complete without selections. Combined recording must be atomic, logged and reversible by admins without overwriting later edits.
+## Verify and release
 
-Job form saves require a registered material or Other, positive decimal thickness, added/edited by and approved by. CAD bounds determine length/width rounded upward to whole inches. Preserve legacy jobs/backups and optional metadata during old-client edits.
+- Test the behavior that changed in both editions. Use `python verify-both.py` for broad changes. Record actual results and unresolved failures.
+- Do not modify real shop inventory or inflate real download counts for tests. Use isolated fixtures or rolled-back database probes.
+- Increment `cnc-local/VERSION` for every released update. Keep both editions synchronized.
+- Update root `CHANGELOG.md` accurately. Never invent fixes.
+- Add 1–3 factual highlights to `cnc-local/whats-new.json`, each at most 100 characters.
+- Update applicable documentation and `TEST-RESULTS.md`.
+- Run `python package-both.py --public-release` for public packages. Never replace a numbered ZIP with different contents.
+- Deploy the shared API when server code changes. Publish the generated website through GitHub Actions. Verify the actual deployment and live version before claiming it is live.
+- Preserve others’ commits. Fetch and integrate remote changes; never force-push over their work.
+- Follow `ROLLBACK.md` if reverting. Preserve live data and current privacy/access requirements.
 
-Feedback submissions are public; listing/deleting feedback requires admin authentication. Never include feedback in public workspace responses or portable HTML. Clear inbox DOM/cache on logout. Admin JSON backups include feedback; imports without that field preserve the installation’s inbox.
+## Required AI work log
 
-Drawing download totals are server-side and admin-only. Only the dedicated Download-button request may increment them after a valid job/drawing lookup. Keep previews/background reads and offline downloads untracked. Never put totals in workspace data, inventory backups, portable HTML or local storage, and clear private UI/cache on logout. Collect no names, IP addresses or visitor identifiers. Counters must increment atomically without acquiring or changing the inventory revision.
+- Use root `AI-WORK-LOG.md` for every task that changes this repository.
+- Start an entry before editing. State the requested change, release version and status.
+- Update your own entry with changed files/behavior, exact checks/results, deployment results and any remaining work.
+- If a check or deployment is pending, say so. Mark completion only after verification.
+- Do not invent historical entries, fixes, test results or deployment success.
+- Do not rewrite another assistant’s entries. Do not log secrets, tokens, personal feedback, names/IPs or production data.
+- Keep the work log separate from the short user-facing What’s new notes and release history.

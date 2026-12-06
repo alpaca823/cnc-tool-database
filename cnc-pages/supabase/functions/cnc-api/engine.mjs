@@ -107,9 +107,9 @@ window.cncStockGeometry = (() => {
       result[name] = typeof setting[name] === 'string' ? setting[name].trim() : '';
       if (!result[name] || result[name].length > max) throw new Error(label + ' is required and must be at most ' + max + ' characters.');
     }
-    for (const [name,label] of [['rpm','RPM'],['feed','Feed rate'],['depth','Depth of cut'],['plungeRate','Plunge rate']]) {
+    for (const [name,label] of [['rpm','RPM'],['feed','Feed rate'],['depth','Depth of cut'],['plungeRate','Plunge rate'],['stepover','Stepover']]) {
       const value = setting[name];
-      if (name === 'plungeRate' && (value == null || (typeof value === 'string' && !value.trim()))) continue;
+      if (['plungeRate','stepover'].includes(name) && (value == null || (typeof value === 'string' && !value.trim()))) continue;
       result[name] = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
       if (result[name].length > 400 || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(result[name]) || !Number.isFinite(Number(result[name])) || Number(result[name]) <= 0)
         throw new Error(label + ' must be a positive decimal number, without commas or unit labels.');
@@ -123,7 +123,7 @@ window.cncStockGeometry = (() => {
     // Older browser databases and backups may contain metric entries.
     // Convert the actual values before making inches the canonical unit.
     if (result.units === 'mm') {
-      for (const name of ['feed','depth','plungeRate']) {
+      for (const name of ['feed','depth','plungeRate','stepover']) {
         if (result[name] === undefined) continue;
         const inches = Number(result[name]) / 25.4;
         if (!Number.isFinite(inches) || inches <= 0) throw new Error('The metric ' + name + ' is too small to convert to inches.');
@@ -923,6 +923,7 @@ window.cncStockGeometry = (() => {
       if (!item) throw new Error('No settings found. Refresh the list and try again.');
       const result = {...displayedSetting(state,item),rpm:Number(item.rpm),feed:Number(item.feed),depth:Number(item.depth)};
       if (item.plungeRate !== undefined) result.plungeRate = Number(item.plungeRate);
+      if (item.stepover !== undefined) result.stepover = Number(item.stepover);
       return result;
     },
     async adminLogin(username,password) {
@@ -1076,6 +1077,7 @@ window.cncStockGeometry = (() => {
       const state = readState(); requireAdmin(token,state);
       const item = {...validateSetting(setting),version:uid()};
       const index = original == null ? -1 : originalIndex(state.settings,original);
+      if(index>=0&&!Object.prototype.hasOwnProperty.call(setting,'stepover')&&state.settings[index].stepover!==undefined)item.stepover=state.settings[index].stepover;
       if (!state.materials.some(material => material.name === item.material)) throw new Error('Choose a saved material from the material list. Add the material first if it is missing.');
       // Images added through the material manager apply to every associated
       // mill. Preserve legacy overrides only while their existing pair remains.

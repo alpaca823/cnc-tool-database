@@ -9,7 +9,7 @@
         <figure id="resultToolFigure" hidden><img id="resultToolImage" alt=""><figcaption id="resultToolCaption"></figcaption></figure>
         <figure id="resultMaterialFigure" hidden><img id="resultMaterialImage" alt=""><figcaption id="resultMaterialCaption"></figcaption></figure>
       </div>
-      <dl class="result-metrics"><div><dt>Spindle speed</dt><dd id="rpm"></dd></div><div><dt>Feed rate</dt><dd id="feed"></dd></div><div><dt>Plunge rate</dt><dd id="plungeRate"></dd></div><div><dt>Axial depth of cut</dt><dd id="depth"></dd></div><div><dt>Coolant mist</dt><dd id="coolantMist"></dd></div></dl>
+      <dl class="result-metrics"><div><dt>Spindle speed</dt><dd id="rpm"></dd></div><div><dt>Feed rate</dt><dd id="feed"></dd></div><div><dt>Plunge rate</dt><dd id="plungeRate"></dd></div><div><dt>Axial depth of cut</dt><dd id="depth"></dd></div><div><dt>Stepover</dt><dd id="stepover"></dd></div><div><dt>Coolant mist</dt><dd id="coolantMist"></dd></div></dl>
       <p id="notes"></p>
     </section>
   </section><details id="cuttingDetails" class="card admin-only" hidden><summary>Manage cutting settings</summary><div class="admin-layout">
@@ -26,7 +26,7 @@
             <label for="editFeed" id="feedLabel">Feed rate (inch/min)</label><input id="editFeed" name="feed" required inputmode="decimal" pattern="([0-9]+(\.[0-9]*)?|\.[0-9]+)" title="Enter a positive decimal number without commas or unit labels.">
             <label for="editPlungeRate" id="plungeRateLabel">Plunge rate (inch/min, optional)</label><input id="editPlungeRate" name="plungeRate" inputmode="decimal" pattern="([0-9]+(\.[0-9]*)?|\.[0-9]+)" placeholder="Not specified" title="Enter a positive decimal number, or leave blank.">
             <label for="editDepth" id="depthLabel">Axial depth of cut (inch)</label><input id="editDepth" name="depth" required inputmode="decimal" pattern="([0-9]+(\.[0-9]*)?|\.[0-9]+)" title="Enter a positive decimal number without commas or unit labels.">
-            <label for="editCoolantMist" class="check-row"><input id="editCoolantMist" name="coolantMist" type="checkbox" aria-describedby="coolantMistHelp">Coolant mist enabled</label>
+            <label for="editStepover" id="stepoverLabel">Stepover (inch, optional)</label><input id="editStepover" name="stepover" inputmode="decimal" pattern="([0-9]+(\.[0-9]*)?|\.[0-9]+)" placeholder="Not specified" title="Enter a positive decimal distance, or leave blank."><p class="hint">Sideways distance between cutting passes, entered in inches.</p><label for="editCoolantMist" class="check-row"><input id="editCoolantMist" name="coolantMist" type="checkbox" aria-describedby="coolantMistHelp">Coolant mist enabled</label>
             <p id="coolantMistHelp" class="hint">Unchecked means coolant mist is disabled for this setting.</p>
             <label for="editNotes">Notes (optional)</label><textarea id="editNotes" name="notes" maxlength="2000" placeholder="Tool, operation, coolant, or setup requirements"></textarea>
             <div class="image-editor">
@@ -256,6 +256,7 @@
       el('feed').textContent = formatValue(data.feed) + ' inch/min';
       el('plungeRate').textContent = data.plungeRate == null ? 'Not specified' : formatValue(data.plungeRate) + ' inch/min';
       el('depth').textContent = formatValue(data.depth) + ' inch';
+      el('stepover').textContent = data.stepover == null ? 'Not specified' : formatValue(data.stepover) + ' inch';
       el('coolantMist').textContent = typeof data.coolantMist === 'boolean' ? (data.coolantMist ? 'Enabled' : 'Disabled') : 'Not specified';
       showResultImages(data);
       el('notes').textContent = data.notes; el('result').hidden = false;
@@ -275,6 +276,7 @@
   function updateUnitLabels() {
     const unit = el('editUnits').value;
     el('feedLabel').textContent = 'Feed rate (' + unit + '/min)'; el('depthLabel').textContent = 'Axial depth of cut (' + unit + ')';
+    el('stepoverLabel').textContent = 'Stepover (' + unit + ', optional)';
     el('plungeRateLabel').textContent = 'Plunge rate (' + unit + '/min, optional)';
   }
   function updateCoolantMistHelp() {
@@ -331,14 +333,14 @@
       const values = document.createElement('p'); values.className = 'hint';
       values.textContent = item.rpm + ' RPM · ' + item.feed + ' ' + item.units + '/min · ' + item.depth + ' ' + item.units + ' depth';
       const additional = document.createElement('p'); additional.className = 'hint';
-      additional.textContent = 'Plunge: ' + (item.plungeRate == null ? 'Not specified' : item.plungeRate + ' inch/min') + ' · Coolant mist: ' + (typeof item.coolantMist === 'boolean' ? (item.coolantMist ? 'Enabled' : 'Disabled') : 'Not specified');
+      additional.textContent = 'Plunge: ' + (item.plungeRate == null ? 'Not specified' : item.plungeRate + ' inch/min') + ' · Stepover: ' + (item.stepover == null ? 'Not specified' : item.stepover + ' inch') + ' · Coolant mist: ' + (typeof item.coolantMist === 'boolean' ? (item.coolantMist ? 'Enabled' : 'Disabled') : 'Not specified');
       const notes = document.createElement('p'); notes.className = 'hint setting-notes'; notes.textContent = item.notes;
       const actions = document.createElement('div'); actions.className = 'actions';
       const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'secondary small'; edit.textContent = 'Edit';
       edit.addEventListener('click', () => {
         if (adminBusy) return;
         original = {key:item.key,version:item.version};
-        const ids = {mill:'editMill',material:'editMaterial',rpm:'editRpm',feed:'editFeed',plungeRate:'editPlungeRate',depth:'editDepth',units:'editUnits',notes:'editNotes'};
+        const ids = {mill:'editMill',material:'editMaterial',rpm:'editRpm',feed:'editFeed',plungeRate:'editPlungeRate',stepover:'editStepover',depth:'editDepth',units:'editUnits',notes:'editNotes'};
         Object.keys(ids).forEach(key => el(ids[key]).value = item[key] == null ? '' : item[key]); updateUnitLabels();
         el('editCoolantMist').checked = item.coolantMist === true;
         el('editCoolantMist').indeterminate = typeof item.coolantMist !== 'boolean'; updateCoolantMistHelp();
@@ -432,7 +434,7 @@
   el('cancelEdit').addEventListener('click', () => {if (!adminBusy) resetEditor();});
   el('settingForm').addEventListener('submit', async event => {
     event.preventDefault(); if (!token || adminBusy) return;
-    const setting = {mill:el('editMill').value.trim(),material:el('editMaterial').value.trim(),rpm:el('editRpm').value.trim(),feed:el('editFeed').value.trim(),plungeRate:el('editPlungeRate').value.trim(),depth:el('editDepth').value.trim(),units:el('editUnits').value,notes:el('editNotes').value,...imageValues};
+    const setting = {mill:el('editMill').value.trim(),material:el('editMaterial').value.trim(),rpm:el('editRpm').value.trim(),feed:el('editFeed').value.trim(),plungeRate:el('editPlungeRate').value.trim(),stepover:el('editStepover').value.trim(),depth:el('editDepth').value.trim(),units:el('editUnits').value,notes:el('editNotes').value,...imageValues};
     if (!el('editCoolantMist').indeterminate) setting.coolantMist = el('editCoolantMist').checked;
     const active = token; setBusy(true); el('adminStatus').textContent = 'Saving…';
     try {

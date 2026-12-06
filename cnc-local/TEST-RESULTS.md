@@ -1,3 +1,7 @@
+# v1.16.11 validation
+
+Passed: 31 backend cases, including optional/positive stepover validation, clearing, older-client preservation, backups/portable data and one-time metric conversion. Both editions passed stepover browser checks for editing, public results, saved cards, clear/unspecified behavior, actual offline snapshot reopening and mobile fit. Existing plunge/mist and Feeds & Speeds admin regression checks passed. Live API v27 rejects invalid stepover without changing shop data. AI maintenance instructions and work-log links were checked; no historical work entries were fabricated. Build and whitespace checks passed. Beta Testing remains off.
+
 # v1.16.10 validation
 
 Passed: 30 backend tests, including threshold validation/protected edits, legacy-client preservation, backup/portable persistence, and rectangular/shaped cuts retaining source thresholds without passing them to new remnants. Both editions passed browser checks for editing inclusive thresholds, clearing/zero behavior, Dashboard/Inventory/Materials status, backup/offline snapshots, public roles, mobile layout and reload. Existing inventory/material and Dashboard spacing regressions passed. Live API v26 rejects unauthorized/invalid threshold edits without changing inventory. Build and whitespace checks passed. Beta Testing remains off.

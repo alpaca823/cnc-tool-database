@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.16.11",
+    "notes": [
+      "Add stepover in inches to mill/material cutting settings.",
+      "Added direct AI maintenance rules and a dedicated work log."
+    ]
+  },
+  {
     "version": "1.16.10",
     "notes": [
       "Set low-stock alerts for material stock entries in Materials.",
