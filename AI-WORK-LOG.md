@@ -27,9 +27,9 @@ Copy this format for a new task:
 
 ## 2026-12-05 — Percentage-only stepover
 - Version: 1.16.12
-- Status: In progress
+- Status: Complete
 - Requested: Show and enter stepover only as a percentage, not an inch distance.
 - Changed: Percentage-only input/results/cards, validated above 0 and up to 100. Added a separate percent field so legacy distances are never relabeled. Known-diameter conversions are displayed safely; unconvertible original values stay preserved in backups until replaced. Updated current instructions and release notes.
 - Verification: 32 backend cases passed, including percentage bounds, backups, older-client protection and metric/legacy conversion. Both-edition stepover browser checks passed; existing plunge/mist and admin mill-setting browser regressions passed.
-- Deployment: API v28 deployed; live percentage validation and legacy-field exclusion verified with shop data unchanged. Website pending publication.
-- Remaining: Publish and verify website, finalize this entry and create immutable packages.
+- Deployment: API v28 deployed; live percentage validation and legacy-field exclusion verified with shop data unchanged. Manual GitHub Pages [run 47901141897](https://github.com/alpaca823/cnc-tool-database/actions/runs/47901141897) succeeded. Live v1.16.12 matched the exact generated build, with percentage-only stepover controls and Beta Testing off.
+- Remaining: None.
