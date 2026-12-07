@@ -19,7 +19,7 @@ Read this file before editing. Follow the user’s latest instructions.
 - Edit shared API transport/handlers in `cnc-pages`. Use the existing authentication and storage design.
 - Run `python build-both.py`. Do not hand-edit generated HTML or `engine.mjs`.
 - Create mills only through Mills. Feeds & Speeds must select registered mills.
-- Store cutting distances in inches and rates in inches/minute. Preserve legacy metric-backup conversion. Stepover is an optional positive distance in inches.
+- Store cutting distances in inches and rates in inches/minute. Preserve legacy metric-backup conversion. Stepover is percentage-only: greater than 0 and at most 100% of mill diameter. Do not present or interpret it as an inch distance. Preserve legacy distances; convert only when a known diameter makes the conversion valid.
 
 ## Preserve access and data rules
 

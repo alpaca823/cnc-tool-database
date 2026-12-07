@@ -1,3 +1,7 @@
+# v1.16.12 validation
+
+Passed: 32 backend cases, including percent bounds, optional/clear behavior, unit-independent percentage storage, older-client protection, backups and safe legacy distance handling with/without known diameter. Both editions passed percentage-only input/display, edit/save/clear, settings-card, offline snapshot and mobile checks. Existing plunge/mist and admin mill-setting regressions passed. Live API v28 rejects percentages above 100 and omits legacy distance fields from public settings; shop data was unchanged. Build and whitespace checks passed. Beta Testing remains off.
+
 # v1.16.11 validation
 
 Passed: 31 backend cases, including optional/positive stepover validation, clearing, older-client preservation, backups/portable data and one-time metric conversion. Both editions passed stepover browser checks for editing, public results, saved cards, clear/unspecified behavior, actual offline snapshot reopening and mobile fit. Existing plunge/mist and Feeds & Speeds admin regression checks passed. Live API v27 rejects invalid stepover without changing shop data. AI maintenance instructions and work-log links were checked; no historical work entries were fabricated. Build and whitespace checks passed. Beta Testing remains off.

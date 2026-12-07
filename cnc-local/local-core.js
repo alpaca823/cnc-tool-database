@@ -64,6 +64,11 @@
       if (result[name].length > 400 || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(result[name]) || !Number.isFinite(Number(result[name])) || Number(result[name]) <= 0)
         throw new Error(label + ' must be a positive decimal number, without commas or unit labels.');
     }
+    if(setting.stepoverPercent!=null&&!(typeof setting.stepoverPercent==='string'&&!setting.stepoverPercent.trim())){
+      const text=typeof setting.stepoverPercent==='string'||typeof setting.stepoverPercent==='number'?String(setting.stepoverPercent).trim():'';
+      if(text.length>400||!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)||!Number.isFinite(Number(text))||Number(text)<=0||Number(text)>100)throw new Error('Stepover must be a percentage greater than 0 and up to 100.');
+      result.stepoverPercent=text;
+    }
     if (setting.coolantMist != null) {
       if (typeof setting.coolantMist !== 'boolean') throw new Error('Coolant mist must be enabled or disabled.');
       result.coolantMist = setting.coolantMist;
@@ -633,8 +638,14 @@
       return result;
     });
   }
+  function stepoverPercentage(state,item){
+    if(item.stepoverPercent!==undefined)return Number(item.stepoverPercent);
+    const diameter=Number(state.mills.find(mill=>mill.number===item.mill)?.diameter);
+    if(item.stepover===undefined||!Number.isFinite(diameter)||diameter<=0)return undefined;
+    const value=Number((Number(item.stepover)/diameter*100).toPrecision(12));return Number.isFinite(value)&&value>0&&value<=100?value:undefined;
+  }
   function displayedSetting(state,item) {
-    const result = {...item};
+    const result = {...item};delete result.stepover;const percent=stepoverPercentage(state,item);if(percent!==undefined)result.stepoverPercent=percent;
     const material = state.materials.find(candidate => candidate.name === item.material);
     const mill = state.mills.find(candidate => candidate.number === item.mill);
     // Keep old per-tool photos intact until the administrator explicitly saves
@@ -873,7 +884,7 @@
       if (!item) throw new Error('No settings found. Refresh the list and try again.');
       const result = {...displayedSetting(state,item),rpm:Number(item.rpm),feed:Number(item.feed),depth:Number(item.depth)};
       if (item.plungeRate !== undefined) result.plungeRate = Number(item.plungeRate);
-      if (item.stepover !== undefined) result.stepover = Number(item.stepover);
+      // displayedSetting returns percentage-only stepover; legacy distances remain in backups.
       return result;
     },
     async adminLogin(username,password) {
@@ -1027,7 +1038,13 @@
       const state = readState(); requireAdmin(token,state);
       const item = {...validateSetting(setting),version:uid()};
       const index = original == null ? -1 : originalIndex(state.settings,original);
-      if(index>=0&&!Object.prototype.hasOwnProperty.call(setting,'stepover')&&state.settings[index].stepover!==undefined)item.stepover=state.settings[index].stepover;
+      const previous=index<0?null:state.settings[index];
+      if(Object.prototype.hasOwnProperty.call(setting,'stepoverPercent')){
+        delete item.stepover;
+        // Preserve an unseen, unconvertible legacy distance until replaced by a percentage.
+        if(item.stepoverPercent===undefined&&previous?.stepover!==undefined&&previous.stepoverPercent===undefined&&stepoverPercentage(state,previous)===undefined)item.stepover=previous.stepover;
+      }else if(previous?.stepoverPercent!==undefined){item.stepoverPercent=previous.stepoverPercent;delete item.stepover;}
+      else if(previous?.stepover!==undefined&&!Object.prototype.hasOwnProperty.call(setting,'stepover'))item.stepover=previous.stepover;
       if (!state.materials.some(material => material.name === item.material)) throw new Error('Choose a saved material from the material list. Add the material first if it is missing.');
       // Images added through the material manager apply to every associated
       // mill. Preserve legacy overrides only while their existing pair remains.

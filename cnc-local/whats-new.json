@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.16.12",
+    "notes": [
+      "Stepover is now entered and displayed only as a percentage of mill diameter."
+    ]
+  },
+  {
     "version": "1.16.11",
     "notes": [
       "Add stepover in inches to mill/material cutting settings.",

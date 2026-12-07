@@ -24,3 +24,12 @@ Copy this format for a new task:
 - Verification: 31 backend cases passed. Existing plunge/mist and Feeds & Speeds admin browser checks passed. New stepover browser checks passed in both editions after correcting the test’s seeded option-list setup.
 - Deployment: Supabase API v27 deployed; live invalid-stepover validation passed with shop data unchanged. GitHub Pages [run 47589301667](https://github.com/alpaca823/cnc-tool-database/actions/runs/47589301667) succeeded. The live v1.16.11 website matched the exact generated build; stepover controls were present and Beta Testing remained off.
 - Remaining: None.
+
+## 2026-12-05 — Percentage-only stepover
+- Version: 1.16.12
+- Status: In progress
+- Requested: Show and enter stepover only as a percentage, not an inch distance.
+- Changed: Percentage-only input/results/cards, validated above 0 and up to 100. Added a separate percent field so legacy distances are never relabeled. Known-diameter conversions are displayed safely; unconvertible original values stay preserved in backups until replaced. Updated current instructions and release notes.
+- Verification: 32 backend cases passed, including percentage bounds, backups, older-client protection and metric/legacy conversion. Both-edition stepover browser checks passed; existing plunge/mist and admin mill-setting browser regressions passed.
+- Deployment: API v28 deployed; live percentage validation and legacy-field exclusion verified with shop data unchanged. Website pending publication.
+- Remaining: Publish and verify website, finalize this entry and create immutable packages.

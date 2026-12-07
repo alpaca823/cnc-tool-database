@@ -360,14 +360,25 @@ test('material thresholds validate, preserve legacy edits/backups and stay with 
  const legacy=await f.ok('adminExportBackup',token);legacy.rawMaterials.forEach(r=>delete r.reorderLevel);await f.ok('adminImportBackup',token,legacy);assert.ok((await f.ok('getRawMaterials')).every(r=>r.reorderLevel===undefined));
 });
 
-test('stepover is optional, positive, portable, converted from metric and preserved for older clients',async()=>{
- const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');await f.ok('adminSaveMaterial',token,{name:'Aluminum'},null);await f.ok('adminSaveMill',token,{number:'S1'},null);
- const record={mill:'S1',material:'Aluminum',rpm:10000,feed:40,depth:.1,units:'inch'};await f.ok('adminSaveSetting',token,record,null);let saved=(await f.ok('adminListSettings',token))[0];assert.equal((await f.ok('getSettings','S1','Aluminum')).stepover,undefined);
- for(const stepover of [0,-1,'1/2','NaN','Infinity',{},'0.1 inch']){const before=structuredClone(f.getState());assert.equal((await f.call('adminSaveSetting',token,{...record,stepover},saved)).ok,false);assert.deepEqual(f.getState(),before);}
- await f.ok('adminSaveSetting',token,{...record,stepover:'.025'},saved);saved=(await f.ok('adminListSettings',token))[0];assert.equal((await f.ok('getSettings','S1','Aluminum')).stepover,.025);
- await f.ok('adminSaveSetting',token,{...record,feed:45},saved);saved=(await f.ok('adminListSettings',token))[0];assert.equal(saved.stepover,'.025');
- let backup=await f.ok('adminExportBackup',token);assert.equal(backup.settings[0].stepover,'.025');assert.equal((await f.ok('adminPortableData',token)).settings[0].stepover,'.025');await f.ok('adminImportBackup',token,backup);assert.equal((await f.ok('getSettings','S1','Aluminum')).stepover,.025);
- saved=(await f.ok('adminListSettings',token))[0];await f.ok('adminSaveSetting',token,{...record,stepover:''},saved);assert.equal((await f.ok('getSettings','S1','Aluminum')).stepover,undefined);
- backup=await f.ok('adminExportBackup',token);backup.settings[0]={...record,units:'mm',stepover:'2.54'};await f.ok('adminImportBackup',token,backup);assert.equal((await f.ok('getSettings','S1','Aluminum')).stepover,.1);backup=await f.ok('adminExportBackup',token);await f.ok('adminImportBackup',token,backup);assert.equal((await f.ok('getSettings','S1','Aluminum')).stepover,.1);
- delete backup.settings[0].stepover;await f.ok('adminImportBackup',token,backup);assert.equal((await f.ok('getSettings','S1','Aluminum')).stepover,undefined);
+test('percentage stepover validates 0–100 bounds, stays unitless and survives backups and older clients',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');await f.ok('adminSaveMaterial',token,{name:'Aluminum'},null);await f.ok('adminSaveMill',token,{number:'S1',diameter:'.25'},null);
+ const record={mill:'S1',material:'Aluminum',rpm:10000,feed:40,depth:'.1',units:'inch'};await f.ok('adminSaveSetting',token,record,null);let saved=(await f.ok('adminListSettings',token))[0];assert.equal((await f.ok('getSettings','S1','Aluminum')).stepoverPercent,undefined);
+ for(const stepoverPercent of [0,-1,101,'1/2','40%','Infinity',[],{}]){const before=structuredClone(f.getState());assert.equal((await f.call('adminSaveSetting',token,{...record,stepoverPercent},saved)).ok,false);assert.deepEqual(f.getState(),before);}
+ await f.ok('adminSaveSetting',token,{...record,stepoverPercent:'40'},saved);saved=(await f.ok('adminListSettings',token))[0];let value=await f.ok('getSettings','S1','Aluminum');assert.equal(value.stepoverPercent,40);assert.equal(value.stepover,undefined);
+ const backup=await f.ok('adminExportBackup',token);assert.equal(backup.settings[0].stepoverPercent,'40');assert.equal((await f.ok('adminPortableData',token)).settings[0].stepoverPercent,'40');await f.ok('adminImportBackup',token,backup);saved=(await f.ok('adminListSettings',token))[0];
+ await f.ok('adminSaveSetting',token,{...record,stepover:'.1'},saved);value=await f.ok('getSettings','S1','Aluminum');assert.equal(value.stepoverPercent,40);assert.equal((await f.ok('adminExportBackup',token)).settings[0].stepover,undefined);
+ saved=(await f.ok('adminListSettings',token))[0];await f.ok('adminSaveSetting',token,{...record,stepoverPercent:''},saved);assert.equal((await f.ok('getSettings','S1','Aluminum')).stepoverPercent,undefined);
+ saved=(await f.ok('adminListSettings',token))[0];await f.ok('adminSaveSetting',token,{...record,stepoverPercent:100,units:'mm'},saved);assert.equal((await f.ok('getSettings','S1','Aluminum')).stepoverPercent,100);
+});
+
+test('legacy distances convert only with a known diameter, never relabel, and remain preserved until replaced',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');await f.ok('adminSaveMaterial',token,{name:'Aluminum'},null);
+ for(const mill of [{number:'S1',diameter:'.25'},{number:'S2'},{number:'S3',diameter:'.25'}])await f.ok('adminSaveMill',token,mill,null);
+ const record={material:'Aluminum',rpm:10000,feed:40,depth:'.1',units:'inch'};
+ for(const [mill,stepover]of [['S1','.025'],['S2','.025'],['S3','.5']])await f.ok('adminSaveSetting',token,{...record,mill,stepover},null);
+ assert.equal((await f.ok('getSettings','S1','Aluminum')).stepoverPercent,10);assert.equal((await f.ok('getSettings','S1','Aluminum')).stepover,undefined);assert.equal((await f.ok('getSettings','S2','Aluminum')).stepoverPercent,undefined);assert.equal((await f.ok('getSettings','S3','Aluminum')).stepoverPercent,undefined);
+ let backup=await f.ok('adminExportBackup',token);assert.equal(backup.settings.find(s=>s.mill==='S1').stepover,'.025');let old=(await f.ok('adminListSettings',token)).find(s=>s.mill==='S2');await f.ok('adminSaveSetting',token,{...record,mill:'S2',stepoverPercent:''},old);assert.equal((await f.ok('adminExportBackup',token)).settings.find(s=>s.mill==='S2').stepover,'.025');
+ old=(await f.ok('adminListSettings',token)).find(s=>s.mill==='S2');await f.ok('adminSaveSetting',token,{...record,mill:'S2',stepoverPercent:25},old);backup=await f.ok('adminExportBackup',token);assert.equal(backup.settings.find(s=>s.mill==='S2').stepover,undefined);assert.equal((await f.ok('getSettings','S2','Aluminum')).stepoverPercent,25);
+ backup.settings.find(s=>s.mill==='S1').stepover='2.54';backup.settings.find(s=>s.mill==='S1').units='mm';backup.settings.find(s=>s.mill==='S2').units='mm';await f.ok('adminImportBackup',token,backup);assert.equal((await f.ok('getSettings','S1','Aluminum')).stepoverPercent,40);assert.equal((await f.ok('getSettings','S2','Aluminum')).stepoverPercent,25);
+ backup=await f.ok('adminExportBackup',token);await f.ok('adminImportBackup',token,backup);assert.equal((await f.ok('getSettings','S1','Aluminum')).stepoverPercent,40);
 });

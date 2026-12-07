@@ -30,4 +30,4 @@ Drawing download tracking is available only on the shared website. Offline downl
 
 Admins can set **Low-stock alert at** when adding/editing a sheet entry in Materials. The threshold applies to that size/batch’s piece count; low means a positive quantity at or below the threshold, while zero remains out of stock. Leave it blank for out-of-stock alerts only. Status appears in Materials, Inventory and Dashboard alerts. New cut remnants start without a threshold; source entries keep theirs.
 
-Cutting settings include optional **Stepover (inch)**: the sideways distance between passes. Admins edit it for a mill/material pair in Feeds & Speeds. Blank entries show Not specified. Saved values are included in backups and offline copies.
+Cutting settings include optional **Stepover (%)**: a percentage of the mill diameter, greater than 0 and up to 100%. Admins edit it for a mill/material pair in Feeds & Speeds. Blank entries show Not specified. Saved values are included in backups and offline copies.

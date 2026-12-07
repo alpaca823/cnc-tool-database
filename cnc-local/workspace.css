@@ -785,3 +785,7 @@ details[open] > summary { margin-bottom: 14px; }
 
 .drawing-download-row { min-width:0; padding:8px 0; overflow-wrap:anywhere; }
 .drawing-download-row + .drawing-download-row { border-top:1px solid var(--line); }
+
+.percent-input { display:flex;align-items:center;gap:8px;margin-top:6px; }
+.percent-input input { margin-top:0;flex:1;min-width:0; }
+.percent-input > span { font-weight:650;color:var(--text); }

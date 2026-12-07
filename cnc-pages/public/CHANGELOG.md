@@ -2,6 +2,11 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.16.12
+
+- Changed stepover editing, saved cards and public results to percentage-only values greater than 0 and up to 100% of mill diameter. There is no inch-based input option.
+- Existing distance values are converted for display only when a known mill diameter yields a valid percentage. Otherwise the percentage stays unspecified and the original distance is preserved in backups until replaced. Percentages are not affected by legacy metric conversion.
+
 ## 1.16.11
 
 - Rewrote AGENTS.md as direct maintenance rules, added AI-WORK-LOG.md for task/check/deployment records, and added a CLAUDE.md bridge to the same instructions.
