@@ -36,9 +36,9 @@ Copy this format for a new task:
 
 ## 2026-12-05 — Job Queue date-added sorting
 - Version: 1.16.13
-- Status: In progress
+- Status: Complete
 - Requested: Sort the Job Queue by date added.
 - Changed: Added immutable job creation timestamps, recovery from original creation reports, date labels and oldest/newest views. Missing dates remain unknown and sort last. Sorted views disable move controls; planned order and Dashboard ordering remain intact. Updated source validation, UI, tests, current instructions and release notes.
 - Verification: 33 backend cases passed. Both-edition date sorting/filter/order/offline/mobile checks passed, plus existing cut-order and public-planning/undo regressions.
-- Deployment: API v29 deployed; live read-only job/date consistency and public-data privacy checks passed. No production jobs were created or changed. Website pending publication.
-- Remaining: Publish/verify website, finalize log and create immutable packages.
+- Deployment: API v29 deployed; live read-only job/date consistency and public-data privacy checks passed. No production jobs were created or changed. Initial Pages run 47968948383 failed artifact lookup; fresh manual [run 47969096197](https://github.com/alpaca823/cnc-tool-database/actions/runs/47969096197) succeeded. Live v1.16.13 matched the exact generated build and Beta Testing remained off.
+- Remaining: None.
