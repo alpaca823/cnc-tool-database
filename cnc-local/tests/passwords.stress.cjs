@@ -384,3 +384,19 @@ test('a credential removed while its login hash is in flight cannot create a ses
   await rejected;
   await login(first);
 });
+
+test('named accounts reject malformed saved credentials without replacing storage',async()=>{
+ const account={...customA,username:'Mentor'};delete account.label;
+ for(const accounts of [null,{},[null],[{...account,username:'admin'}],[account,{...account,id:'other',username:'MENTOR'}],[{...account,id:'default-admin'}],[{...account,username:' padded '}],[{...account,hash:'invalid'}]]){
+  const saved=seeded();saved.auth.accounts=accounts;const instance=app(saved),bytes=instance.store.get(KEY);
+  await assert.rejects(instance.api.ready,/account list/);assert.equal(instance.store.get(KEY),bytes);
+ }
+});
+test('cross-tab account creation rejects a stale credential list and preserves concurrent shop writes',async()=>{
+ const first=app(seeded()),token=await login(first),second=app(null,{store:first.store}),other=await login(second);
+ let hold=first.holdNextHash(),adding=first.api.call('adminAddAccount',token,'Mentor.One','Account-pass123');await hold.reached;
+ await second.api.call('adminSaveMaterial',other,{name:'Steel'});const materials=clone(second.read().materials);hold.release();await adding;assert.deepEqual(first.read().materials,materials);
+ hold=first.holdNextHash();adding=first.api.call('adminAddAccount',token,'Mentor.Two','Second-pass123');const rejected=assert.rejects(adding,/password list changed/);await hold.reached;
+ await second.api.call('adminAddAccount',other,'Mentor.Three','Third-pass123');const bytes=first.store.get(KEY);hold.release();await rejected;assert.equal(first.store.get(KEY),bytes);
+ const account=(await first.api.call('adminListAccounts',token)).find(row=>row.username==='Mentor.One');hold=second.holdNextHash();const attempt=second.api.call('adminLogin','Mentor.One','Account-pass123'),denied=assert.rejects(attempt,/password changed/);await hold.reached;await first.api.call('adminDeleteAccount',token,account.id);hold.release();await denied;
+});

@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.16.14",
+    "notes": [
+      "Create separate admin accounts with their own username and password in Settings."
+    ]
+  },
+  {
     "version": "1.16.13",
     "notes": [
       "Sort the Job Queue by date added, newest or oldest first."

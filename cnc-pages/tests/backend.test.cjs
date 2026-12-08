@@ -393,3 +393,37 @@ test('job creation dates are immutable, portable and recovered only from real cr
  backup=await f.ok('adminExportBackup',token);delete backup.cuts[0].createdAt;delete backup.reports;delete backup.reportVersions;await f.ok('adminImportBackup',token,backup);job=(await f.ok('getCuts'))[0];assert.equal(job.createdAt,undefined);await f.ok('reportSaveCut',{...job,title:'Legacy edited',createdAt:new Date().toISOString()},job,{});assert.equal((await f.ok('getCuts'))[0].createdAt,undefined);
  await f.ok('adminSaveCut',token,{title:'Admin-created',quantity:1},null);assert.ok((await f.ok('getCuts')).find(j=>j.title==='Admin-created').createdAt);
 });
+
+test('separate admin accounts isolate usernames, preserve existing logins and revoke changed credentials across requests',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','ADMIN','feds201');
+ for(const name of ['adminListAccounts','adminAddAccount','adminUpdateAccount','adminDeleteAccount'])assert.equal((await f.call(name,'forged','Mentor','Password123')).ok,false);
+ await f.ok('adminAddPassword',token,'Legacy mentor','Legacy-pass123');
+ await f.ok('adminAddAccount',token,' Mentor.One ','Account-pass123');
+ await f.ok('adminAddAccount',token,'Mentor.Two','Account-pass123'); // Passwords belong to a username, not a global password pool.
+ let accounts=await f.ok('adminListAccounts',token),first=accounts.find(row=>row.username==='Mentor.One'),second=accounts.find(row=>row.username==='Mentor.Two');
+ assert.deepEqual(Object.keys(first).sort(),['id','isDefault','username']);
+ const denied=[['admin','Account-pass123'],['Mentor.One','Legacy-pass123'],['Unknown','Account-pass123'],['Mentor.One','Wrong-pass123']];
+ for(const args of denied)assert.equal((await f.call('adminLogin',...args)).ok,false);
+ for(const [username,password]of [['ADMIN','Legacy-pass123'],['admin','FEDS201'],[' mEnToR.oNe ','aCCOUNT-PASS123']])await f.ok('adminListSettings',(await f.ok('adminLogin',username,password)).token);
+ const before=structuredClone(f.getState());
+ for(const username of ['ADMIN','mentor.ONE','',' '.repeat(3),'x'.repeat(81)])assert.equal((await f.call('adminAddAccount',token,username,'Valid-pass123')).ok,false);
+ for(const password of ['short','x'.repeat(129),'fEdS201'])assert.equal((await f.call('adminAddAccount',token,'Invalid',password)).ok,false);
+ assert.equal((await f.call('adminUpdateAccount',token,first.id,'MENTOR.TWO','')).ok,false);
+ assert.equal((await f.call('adminDeleteAccount',token,'default-admin')).ok,false);
+ assert.equal((await f.call('adminUpdateAccount',token,'default-admin','Changed','Changed-pass123')).ok,false);
+ assert.deepEqual(f.getState(),before);
+ for(const data of [await f.ok('getWorkspaceData'),await f.ok('adminExportBackup',token),await f.ok('adminPortableData',token)]){
+  const text=JSON.stringify(data);for(const privateValue of ['Mentor.One','Account-pass123',f.getState().data.auth.accounts[0].hash])assert.equal(text.includes(privateValue),false);
+ }
+ const backup=await f.ok('adminExportBackup',token);await f.ok('adminImportBackup',token,{...backup,auth:{accounts:[]}});assert.equal((await f.ok('adminListAccounts',token)).length,3);
+ let signedIn=await f.ok('adminLogin','mentor.one','account-pass123');const other=await f.ok('adminLogin','mentor.two','account-pass123');
+ await f.ok('adminUpdateAccount',token,first.id,'Mentor.Renamed','');
+ assert.equal((await f.call('adminListSettings',signedIn.token)).ok,false);assert.equal((await f.call('adminLogin','Mentor.One','Account-pass123')).ok,false);
+ signedIn=await f.ok('adminLogin','mentor.renamed','account-pass123');await f.ok('adminUpdateAccount',token,first.id,'Mentor.Renamed','Reset-pass123');
+ assert.equal((await f.call('adminListSettings',signedIn.token)).ok,false);assert.equal((await f.call('adminLogin','Mentor.Renamed','Account-pass123')).ok,false);
+ signedIn=await f.ok('adminLogin','MENTOR.RENAMED','RESET-PASS123');await f.ok('adminChangePassword',signedIn.token,'reset-PASS123','Self-pass123');
+ assert.equal((await f.call('adminListSettings',signedIn.token)).ok,false);signedIn=await f.ok('adminLogin','Mentor.Renamed','self-PASS123');
+ await f.ok('adminDeleteAccount',token,first.id);assert.equal((await f.call('adminListSettings',signedIn.token)).ok,false);assert.equal((await f.call('adminLogin','Mentor.Renamed','Self-pass123')).ok,false);
+ await f.ok('adminListSettings',other.token);await f.ok('adminListSettings',token);
+ f.conflict();const snapshot=structuredClone(f.getState()),result=await f.call('adminAddAccount',token,'Conflict','Conflict-pass123');assert.equal(result.retryable,true);assert.deepEqual(f.getState(),snapshot);
+});

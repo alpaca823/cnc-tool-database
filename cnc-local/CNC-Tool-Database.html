@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark"><head><meta charset="UTF-8"><title>CNC Database — v1.16.13</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>/* Self-contained workspace styles. No web fonts or remote assets are required. */
+<html lang="en" data-theme="dark"><head><meta charset="UTF-8"><title>CNC Database — v1.16.14</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>/* Self-contained workspace styles. No web fonts or remote assets are required. */
 :root,
 html[data-theme="light"] {
   color-scheme: light;
@@ -874,10 +874,25 @@ details[open] > summary { margin-bottom: 14px; }
           <button id="importBackup" class="secondary" type="button">Import JSON backup</button>
           <input id="importFile" type="file" accept=".json,application/json" hidden>
         </div>
-        <p class="hint">A copy opened in a fresh browser uses admin / Feds201. Additional admin passwords stay with this browser and are not included in data exports.</p>
-      </section><details id="passwordDetails" class="card password-card">
+        <p class="hint">A copy opened in a fresh browser uses admin / Feds201. Admin accounts and additional passwords stay with this browser and are not included in data exports.</p>
+      </section><details id="accountDetails" class="card password-card account-card">
+        <summary>Admin accounts</summary>
+        <p class="hint">Each admin has a separate username and password. Both are case-insensitive. All admins have the same editing access. The default account stays enabled.</p>
+        <p id="accountStatus" class="status" role="status" aria-live="polite"></p>
+        <div class="admin-layout">
+          <form id="addAccountForm"><fieldset id="accountFields">
+            <h3 id="accountEditorTitle">Add admin account</h3>
+            <label for="accountUsername">Username</label><input id="accountUsername" required maxlength="80" placeholder="e.g. mentor.jane" autocomplete="off">
+            <label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+            <label for="accountConfirm">Confirm password</label><input id="accountConfirm" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+            <p id="accountFormHelp" class="hint">Passwords use 8–128 characters. Add up to 20 accounts. Editing or removing an account signs it out.</p>
+            <div class="actions"><button id="saveAccount" type="submit">Add account</button><button id="cancelAccountEdit" class="secondary" type="button">Clear form</button></div>
+          </fieldset></form>
+          <div><h3>Admin usernames</h3><p id="accountListStatus" class="hint" role="status" aria-live="polite"></p><div id="accountList"></div></div>
+        </div>
+      </details><details id="passwordDetails" class="card password-card">
         <summary>Admin passwords</summary>
-        <p class="hint">All passwords use the username <strong>admin</strong>. The fallback password <strong>admin</strong> is always enabled and cannot be changed or removed. Anyone who knows it can edit this database.</p>
+        <p class="hint">These additional passwords use the username <strong>admin</strong>. For a separate username, use Admin accounts above. The fallback password <strong>Feds201</strong> is always enabled and cannot be changed or removed. Anyone who knows it can edit this database.</p>
         <p id="passwordStatus" class="status" role="status" aria-live="polite"></p>
         <div class="admin-layout">
           <form id="addPasswordForm"><fieldset id="passwordFields">
@@ -890,8 +905,8 @@ details[open] > summary { margin-bottom: 14px; }
           </fieldset></form>
           <div><h3>Accepted admin passwords</h3><p id="passwordListStatus" class="hint" role="status" aria-live="polite"></p><div id="passwordList"></div></div>
         </div>
-      </details></div></div></section><section class="workspace-view" data-page="whats-new" hidden><section id="whatsNewPage" class="card" aria-labelledby="whatsNewHeading"><div class="toolbar"><h2 id="whatsNewHeading" tabindex="-1">Recent updates</h2></div><div id="recentReleases" class="release-list"><article class="release-note"><div class="release-heading"><h3>v1.16.13</h3><span class="badge in">Latest</span></div><ul><li>Sort the Job Queue by date added, newest or oldest first.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.12</h3></div><ul><li>Stepover is now entered and displayed only as a percentage of mill diameter.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.11</h3></div><ul><li>Add stepover in inches to mill/material cutting settings.</li><li>Added direct AI maintenance rules and a dedicated work log.</li></ul></article></div><details id="olderReleaseNotes"><summary>Older updates</summary><div class="release-list"><article class="release-note"><div class="release-heading"><h3>v1.16.10</h3></div><ul><li>Set low-stock alerts for material stock entries in Materials.</li><li>Low and out-of-stock materials now appear in Dashboard inventory alerts.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.9</h3></div><ul><li>Admins can see drawing download counts and last download times grouped by job.</li><li>Tracking starts now; previews, background reads and offline downloads are excluded.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.8</h3></div><ul><li>Add a part photo to jobs and see it in the queue and Dashboard.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.7</h3></div><ul><li>Removed the empty Beta Testing tab.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.6</h3></div><ul><li>Send suggestions or report problems with the new feedback button.</li><li>Admins can read feedback in Settings.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.5</h3></div><ul><li>Jobs now have an editable revision number, shown in the queue and Dashboard.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.4</h3></div><ul><li>Update instructions now cover connected Codex and Claude app cloud sessions.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.3</h3></div><ul><li>Simplified guides with team handoff and Codex/Claude Code update instructions.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.2</h3></div><ul><li>Improved spacing around the job editor and drawing requirements.</li><li>Simplified drawing requirements guidance.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.1</h3></div><ul><li>Jobs require material, decimal thickness, author and approval.</li><li>CAD drawings calculate inch sizes; drawing requirements include an example.</li><li>Completion uses job drawings; only admins can finish without stock selections.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.15.5</h3></div><ul><li>Improved website deployment reliability.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.15.4</h3></div><ul><li>Job Queue drawings now allow up to 5 MB combined across 3 files.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.15.3</h3></div><ul><li>Renamed the app to CNC Database.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.15.2</h3></div><ul><li>Mark done now asks for the drawing and stock used.</li><li>Record the placed cut to update stock and complete the job together.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.15.1</h3></div><ul><li>Place DWG, DXF, or SVG drawings on stock from Materials.</li><li>Record shaped remnants, with admin undo and offline support.</li><li>Job Queue now appears first on the Dashboard.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.29</h3></div><ul><li>Add new mills in the Mills tab. Feeds &amp; Speeds uses existing mills only.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.28</h3></div><ul><li>Removed the extra reminder below Feeds &amp; Speeds results.</li><li>Admin mill selection now uses a dropdown, with a separate New mill option.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.27</h3></div><ul><li>Renamed Cut List to Job Queue. Existing jobs and quantities stay the same.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.26</h3></div><ul><li>Added space between Tool inventory and Material stock.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.25</h3></div><ul><li>Preview sheet and remnant shapes, cutouts, and remaining area in Materials.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.24</h3></div><ul><li>Moved What’s new to the sidebar directly below Settings.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.23</h3></div><ul><li>Attach DWG drawings to cuts and download them from the Cut List or Dashboard.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.22</h3></div><ul><li>Settings cards now have clear spacing on desktop and mobile.</li><li>Admin backup and password cards are separated too.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.21</h3></div><ul><li>Updated setup checks for the new Dashboard home page.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.20</h3></div><ul><li>Dashboard now opens first when you launch or refresh the app.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.19</h3></div><ul><li>Dashboard cards now have a clear gap.</li><li>Spacing stays consistent on desktop and mobile.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.18</h3></div><ul><li>Attach drawings to cuts and access them from the Dashboard.</li><li>Preview images or download PDF, SVG, DXF, and image files.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.17</h3></div><ul><li>Find short release highlights in Settings → What’s new.</li><li>Open Older updates to see earlier changes.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.16</h3></div><ul><li>Everyone can manage the Cut List; admins can undo changes.</li><li>Upcoming cuts now appear on the Dashboard.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.15</h3></div><ul><li>See today’s and total website visits in Settings.</li><li>No ads. Offline use is not counted.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.14</h3></div><ul><li>Inventory now includes mills, full sheets, and leftover material.</li><li>Search stock by material or size, and record cuts from Inventory.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.13</h3></div><ul><li>Anyone can report material cuts and broken mills.</li><li>Admins can undo reports in Settings.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.12</h3></div><ul><li>Set cut priorities and move jobs up or down.</li><li>Switch between planned order and priority-first views.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.11</h3></div><ul><li>Pin important notes and plan jobs in the Cut List.</li><li>Record a material cut and save its smaller leftover.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.10</h3></div><ul><li>Read and search shop reminders in Notes.</li><li>Notes are included in backups and offline downloads.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.9</h3></div><ul><li>Click any mill row to change its details.</li><li>Search results and selected mill details now stay in sync.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.8</h3></div><ul><li>Removed Location from tool Inventory; saved data is preserved.</li><li>Started a versioned change log for releases.</li></ul></article></div></details></section></section></main><footer id="appVersion" class="app-version" aria-label="Application version">Version 1.16.13 · CNC Database</footer><section id="adminPanel" class="login-overlay" hidden aria-label="Admin login"><section id="loginCard" class="card">
-      <h2>Admin login</h2><p class="hint">Sign in to add mills and maintain cutting settings. Username: admin. Default fallback password: Feds201.</p>
+      </details></div></div></section><section class="workspace-view" data-page="whats-new" hidden><section id="whatsNewPage" class="card" aria-labelledby="whatsNewHeading"><div class="toolbar"><h2 id="whatsNewHeading" tabindex="-1">Recent updates</h2></div><div id="recentReleases" class="release-list"><article class="release-note"><div class="release-heading"><h3>v1.16.14</h3><span class="badge in">Latest</span></div><ul><li>Create separate admin accounts with their own username and password in Settings.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.13</h3></div><ul><li>Sort the Job Queue by date added, newest or oldest first.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.12</h3></div><ul><li>Stepover is now entered and displayed only as a percentage of mill diameter.</li></ul></article></div><details id="olderReleaseNotes"><summary>Older updates</summary><div class="release-list"><article class="release-note"><div class="release-heading"><h3>v1.16.11</h3></div><ul><li>Add stepover in inches to mill/material cutting settings.</li><li>Added direct AI maintenance rules and a dedicated work log.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.10</h3></div><ul><li>Set low-stock alerts for material stock entries in Materials.</li><li>Low and out-of-stock materials now appear in Dashboard inventory alerts.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.9</h3></div><ul><li>Admins can see drawing download counts and last download times grouped by job.</li><li>Tracking starts now; previews, background reads and offline downloads are excluded.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.8</h3></div><ul><li>Add a part photo to jobs and see it in the queue and Dashboard.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.7</h3></div><ul><li>Removed the empty Beta Testing tab.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.6</h3></div><ul><li>Send suggestions or report problems with the new feedback button.</li><li>Admins can read feedback in Settings.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.5</h3></div><ul><li>Jobs now have an editable revision number, shown in the queue and Dashboard.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.4</h3></div><ul><li>Update instructions now cover connected Codex and Claude app cloud sessions.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.3</h3></div><ul><li>Simplified guides with team handoff and Codex/Claude Code update instructions.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.2</h3></div><ul><li>Improved spacing around the job editor and drawing requirements.</li><li>Simplified drawing requirements guidance.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.16.1</h3></div><ul><li>Jobs require material, decimal thickness, author and approval.</li><li>CAD drawings calculate inch sizes; drawing requirements include an example.</li><li>Completion uses job drawings; only admins can finish without stock selections.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.15.5</h3></div><ul><li>Improved website deployment reliability.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.15.4</h3></div><ul><li>Job Queue drawings now allow up to 5 MB combined across 3 files.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.15.3</h3></div><ul><li>Renamed the app to CNC Database.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.15.2</h3></div><ul><li>Mark done now asks for the drawing and stock used.</li><li>Record the placed cut to update stock and complete the job together.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.15.1</h3></div><ul><li>Place DWG, DXF, or SVG drawings on stock from Materials.</li><li>Record shaped remnants, with admin undo and offline support.</li><li>Job Queue now appears first on the Dashboard.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.29</h3></div><ul><li>Add new mills in the Mills tab. Feeds &amp; Speeds uses existing mills only.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.28</h3></div><ul><li>Removed the extra reminder below Feeds &amp; Speeds results.</li><li>Admin mill selection now uses a dropdown, with a separate New mill option.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.27</h3></div><ul><li>Renamed Cut List to Job Queue. Existing jobs and quantities stay the same.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.26</h3></div><ul><li>Added space between Tool inventory and Material stock.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.25</h3></div><ul><li>Preview sheet and remnant shapes, cutouts, and remaining area in Materials.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.24</h3></div><ul><li>Moved What’s new to the sidebar directly below Settings.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.23</h3></div><ul><li>Attach DWG drawings to cuts and download them from the Cut List or Dashboard.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.22</h3></div><ul><li>Settings cards now have clear spacing on desktop and mobile.</li><li>Admin backup and password cards are separated too.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.21</h3></div><ul><li>Updated setup checks for the new Dashboard home page.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.20</h3></div><ul><li>Dashboard now opens first when you launch or refresh the app.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.19</h3></div><ul><li>Dashboard cards now have a clear gap.</li><li>Spacing stays consistent on desktop and mobile.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.18</h3></div><ul><li>Attach drawings to cuts and access them from the Dashboard.</li><li>Preview images or download PDF, SVG, DXF, and image files.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.17</h3></div><ul><li>Find short release highlights in Settings → What’s new.</li><li>Open Older updates to see earlier changes.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.16</h3></div><ul><li>Everyone can manage the Cut List; admins can undo changes.</li><li>Upcoming cuts now appear on the Dashboard.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.15</h3></div><ul><li>See today’s and total website visits in Settings.</li><li>No ads. Offline use is not counted.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.14</h3></div><ul><li>Inventory now includes mills, full sheets, and leftover material.</li><li>Search stock by material or size, and record cuts from Inventory.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.13</h3></div><ul><li>Anyone can report material cuts and broken mills.</li><li>Admins can undo reports in Settings.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.12</h3></div><ul><li>Set cut priorities and move jobs up or down.</li><li>Switch between planned order and priority-first views.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.11</h3></div><ul><li>Pin important notes and plan jobs in the Cut List.</li><li>Record a material cut and save its smaller leftover.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.10</h3></div><ul><li>Read and search shop reminders in Notes.</li><li>Notes are included in backups and offline downloads.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.9</h3></div><ul><li>Click any mill row to change its details.</li><li>Search results and selected mill details now stay in sync.</li></ul></article><article class="release-note"><div class="release-heading"><h3>v1.14.8</h3></div><ul><li>Removed Location from tool Inventory; saved data is preserved.</li><li>Started a versioned change log for releases.</li></ul></article></div></details></section></section></main><footer id="appVersion" class="app-version" aria-label="Application version">Version 1.16.14 · CNC Database</footer><section id="adminPanel" class="login-overlay" hidden aria-label="Admin login"><section id="loginCard" class="card">
+      <h2>Admin login</h2><p class="hint">Sign in to add mills and maintain cutting settings. Use your admin username and password. Default fallback: admin / Feds201.</p>
       <form id="loginForm"><fieldset id="loginFields">
         <label for="username">Username</label><input id="username" name="username" autocomplete="username" value="admin" required maxlength="100">
         <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
@@ -1428,6 +1443,13 @@ window.cncStockGeometry = (() => {
         ids.add(credential.id); labels.add(credential.label.toLowerCase());
       }
     }
+    if(auth.accounts===undefined)auth.accounts=[];
+    if(!Array.isArray(auth.accounts)||auth.accounts.length>MAX_PASSWORDS)throw new Error('The saved admin account list is invalid.');
+    const accountIds=new Set([DEFAULT_PASSWORD_ID,...(auth.passwords||[]).map(row=>row.id)]),usernames=new Set(['admin']);
+    for(const account of auth.accounts){
+      if(!validCredential(account)||typeof account.id!=='string'||!account.id||accountIds.has(account.id)||typeof account.username!=='string'||account.username!==account.username.trim()||!account.username||account.username.length>80||usernames.has(account.username.toLowerCase()))throw new Error('The saved admin account list is invalid.');
+      accountIds.add(account.id);usernames.add(account.username.toLowerCase());
+    }
     const settings = validateSettings(value.settings,true);
     const rawMaterials = value.rawMaterials === undefined ? [] : validateRawMaterials(value.rawMaterials,true);
     const data = {...value,settings,rawMaterials,feedback:validateFeedback(value.feedback===undefined?[]:value.feedback),cutDrawings:validateDrawingFiles(value.cutDrawings===undefined?[]:value.cutDrawings),reports:validateReports(value.reports===undefined?[]:value.reports,true),cuts:validateCuts(value.cuts === undefined ? [] : value.cuts,true),notes:validateNotes(value.notes === undefined ? [] : value.notes,true),materials:materialLibrary(settings,value.materials,true,rawMaterials),mills:millLibrary(settings,value.mills,true)};
@@ -1485,7 +1507,7 @@ window.cncStockGeometry = (() => {
   function requireAdmin(token,state) {
     const session = typeof token === 'string' ? sessions.get(token) : null;
     const credentialValid = session && (session.credentialId === DEFAULT_PASSWORD_ID ||
-      state.auth.passwords.some(credential => credential.id === session.credentialId && credential.version === session.credentialVersion));
+      [...state.auth.passwords,...state.auth.accounts].some(credential => credential.id === session.credentialId && credential.version === session.credentialVersion));
     if (!session || session.expiresAt <= Date.now() || session.version !== state.auth.version || !credentialValid) {
       if (typeof token === 'string') sessions.delete(token);
       throw new Error('AUTH_REQUIRED: Your admin session expired. Please sign in again.');
@@ -1517,8 +1539,19 @@ window.cncStockGeometry = (() => {
     }
   }
   function verifyPasswordListUnchanged(state,latest) {
-    if (state.auth.version !== latest.auth.version || JSON.stringify(state.auth.passwords) !== JSON.stringify(latest.auth.passwords))
+    if (state.auth.version !== latest.auth.version || JSON.stringify(state.auth.passwords) !== JSON.stringify(latest.auth.passwords) || JSON.stringify(state.auth.accounts) !== JSON.stringify(latest.auth.accounts))
       throw new Error('The admin password list changed. Refresh the list and try again.');
+  }
+  function accountUsername(username,accounts,exceptId){
+    const result=typeof username==='string'?username.trim():'';
+    if(!result||result.length>80)throw new Error('Username is required and must be at most 80 characters.');
+    if(result.toLowerCase()==='admin'||accounts.some(row=>row.id!==exceptId&&row.username.toLowerCase()===result.toLowerCase()))throw new Error('That username already exists. Choose a different username.');
+    return result;
+  }
+  function customAccount(state,id){
+    const account=state.auth.accounts.find(row=>row.id===id);
+    if(!account)throw new Error('That admin account no longer exists. Refresh and try again.');
+    return account;
   }
   function revokePasswordSessions(id) {
     for (const [token,session] of sessions) if (session.credentialId === id) sessions.delete(token);
@@ -1651,7 +1684,7 @@ window.cncStockGeometry = (() => {
       try {seed = element ? JSON.parse(element.textContent) : {format:'cnc-local-portable',schemaVersion:1,settings:[]};}
       catch (_) {throw new Error('The settings embedded in this file are invalid. No data has been saved.');}
       const data = portable(seed);
-      const auth = {...await createAuth('Feds201'),passwords:[]};
+      const auth = {...await createAuth('Feds201'),passwords:[],accounts:[]};
       // Another tab may have initialized the shared browser store while hashing.
       if (storageRead() != null) {await migratePasswords(); return;}
       storageWrite({format:'cnc-local-database',schemaVersion:1,revision:0,...data,auth});
@@ -1846,16 +1879,23 @@ window.cncStockGeometry = (() => {
     },
     async adminLogin(username,password) {
       const state = readState();
-      if (String(username).toLowerCase() !== 'admin' || typeof password !== 'string' || password.length > 128) throw new Error('Incorrect username or password.');
+      const user=String(username).trim().toLowerCase();
+      if (typeof password !== 'string' || password.length > 128) throw new Error('Incorrect username or password.');
       let credential = null;
-      if (password.toLowerCase() !== 'feds201') {
-        for (const item of state.auth.passwords) {
-          if ((passwordsEqual(await hashPassword(password,item.salt),item.hash) || passwordsEqual(await hashPassword(password.toLowerCase(),item.salt),item.hash))) {credential = item; break;}
+      if(user==='admin'){
+        if(password.toLowerCase()!=='feds201'){
+          for(const item of state.auth.passwords){
+            if(passwordsEqual(await hashPassword(password,item.salt),item.hash)||passwordsEqual(await hashPassword(password.toLowerCase(),item.salt),item.hash)){credential=item;break;}
+          }
+          if(!credential)throw new Error('Incorrect username or password.');
         }
-        if (!credential) throw new Error('Incorrect username or password.');
+      }else{
+        const account=state.auth.accounts.find(row=>row.username.toLowerCase()===user);
+        if(!account||!passwordsEqual(await hashPassword(password.toLowerCase(),account.salt),account.hash))throw new Error('Incorrect username or password.');
+        credential=account;
       }
       const current = readState();
-      if (current.auth.version !== state.auth.version || (credential && !current.auth.passwords.some(item =>
+      if (current.auth.version !== state.auth.version || (credential && ![...current.auth.passwords,...current.auth.accounts].some(item =>
           item.id === credential.id && item.version === credential.version && item.salt === credential.salt && item.hash === credential.hash)))
         throw new Error('The admin password changed. Please sign in again.');
       const token = uid(), expiresAt = Date.now() + 3600000;
@@ -1864,6 +1904,32 @@ window.cncStockGeometry = (() => {
       return {token,expiresAt};
     },
     adminLogout(token) {sessions.delete(token); return true;},
+    adminListAccounts(token){
+      const state=readState();requireAdmin(token,state);
+      return [{id:DEFAULT_PASSWORD_ID,username:'admin',isDefault:true},...state.auth.accounts.map(({id,username})=>({id,username,isDefault:false}))];
+    },
+    async adminAddAccount(token,username,password){
+      const state=readState();requireAdmin(token,state);
+      const name=accountUsername(username,state.auth.accounts);validateNewPassword(password);
+      if(state.auth.accounts.length>=MAX_PASSWORDS)throw new Error('You can save at most 20 additional admin accounts.');
+      const account={id:uid(),username:name,...await createAuth(password)};
+      const latest=readState();requireAdmin(token,latest);verifyPasswordListUnchanged(state,latest);
+      latest.auth.accounts.push(account);commit(latest);return true;
+    },
+    async adminUpdateAccount(token,id,username,newPassword){
+      const state=readState();requireAdmin(token,state);const previous=customAccount(state,id);
+      const name=accountUsername(username,state.auth.accounts,id);let account={...previous,username:name,version:uid()};
+      if(newPassword!==undefined&&newPassword!==null&&newPassword!==''){
+        validateNewPassword(newPassword);account={id,username:name,...await createAuth(newPassword)};
+      }
+      const latest=readState();requireAdmin(token,latest);verifyPasswordListUnchanged(state,latest);
+      latest.auth.accounts[latest.auth.accounts.findIndex(row=>row.id===id)]=account;
+      commit(latest);revokePasswordSessions(id);return true;
+    },
+    adminDeleteAccount(token,id){
+      const state=readState();requireAdmin(token,state);customAccount(state,id);
+      state.auth.accounts=state.auth.accounts.filter(row=>row.id!==id);commit(state);revokePasswordSessions(id);return true;
+    },
     adminListPasswords(token) {
       const state = readState(); requireAdmin(token,state);
       return [{id:DEFAULT_PASSWORD_ID,label:DEFAULT_PASSWORD_LABEL,isDefault:true},
@@ -2023,15 +2089,16 @@ window.cncStockGeometry = (() => {
     },
     async adminChangePassword(token,currentPassword,newPassword) {
       const state = readState(); const session = requireAdmin(token,state);
-      const credential = customPassword(state,session.credentialId);
+      const named=state.auth.accounts.some(row=>row.id===session.credentialId);
+      const credential = named?customAccount(state,session.credentialId):customPassword(state,session.credentialId);
       if (typeof currentPassword !== 'string' || currentPassword.length > 128 ||
-          !passwordsEqual(await hashPassword(currentPassword,credential.salt),credential.hash)) throw new Error('Current password is incorrect.');
+          !(passwordsEqual(await hashPassword(currentPassword,credential.salt),credential.hash)||passwordsEqual(await hashPassword(currentPassword.toLowerCase(),credential.salt),credential.hash))) throw new Error('Current password is incorrect.');
       validateNewPassword(newPassword);
-      await rejectDuplicatePassword(newPassword,state.auth.passwords,credential.id);
-      const replacement = {id:credential.id,label:credential.label,...await createAuth(newPassword)};
+      if(!named)await rejectDuplicatePassword(newPassword,state.auth.passwords,credential.id);
+      const replacement = {id:credential.id,...(named?{username:credential.username}:{label:credential.label}),...await createAuth(newPassword)};
       const latest = readState(); requireAdmin(token,latest);
       verifyPasswordListUnchanged(state,latest);
-      latest.auth.passwords[latest.auth.passwords.findIndex(item => item.id === credential.id)] = replacement;
+      const list=named?latest.auth.accounts:latest.auth.passwords;list[list.findIndex(item=>item.id===credential.id)]=replacement;
       commit(latest); revokePasswordSessions(credential.id); return true;
     },
     adminExportBackup(token) {
@@ -2048,7 +2115,7 @@ window.cncStockGeometry = (() => {
       state.feedback = backup.feedback===undefined?state.feedback:data.feedback; state.settings = data.settings; state.materials = data.materials; state.mills = data.mills; state.rawMaterials = data.rawMaterials; state.notes = data.notes; state.cuts = data.cuts; state.reports = data.reports; state.cutDrawings = data.cutDrawings; commit(state); return true;
     }
   };
-  const writes = new Set(['submitFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminUndoReport','adminSetCutPriority','adminMoveCut','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','adminSaveNote','adminDeleteNote','adminSaveSetting','adminDeleteSetting','adminChangePassword','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminImportBackup','adminSaveMaterial','adminDeleteMaterial','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveRawMaterial','adminDeleteRawMaterial']);
+  const writes = new Set(['adminAddAccount','adminUpdateAccount','adminDeleteAccount','submitFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminUndoReport','adminSetCutPriority','adminMoveCut','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','adminSaveNote','adminDeleteNote','adminSaveSetting','adminDeleteSetting','adminChangePassword','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminImportBackup','adminSaveMaterial','adminDeleteMaterial','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveRawMaterial','adminDeleteRawMaterial']);
   window.cncLocal = Object.freeze({
     ready,
     async call(name,...args) {
@@ -2078,7 +2145,7 @@ window.cncStockGeometry = (() => {
   let token = '', original = null, adminBusy = false, loginBusy = false;
   const imageValues = {toolImage:''};
   let materialCatalog = [], materialOriginal = null, materialPhoto = '';
-  let passwordOriginal = null;
+  let passwordOriginal = null, accountOriginal = null;
   const message = error => error && error.message ? error.message : String(error);
   const formatValue = value => Number(value).toLocaleString(undefined, {
     maximumSignificantDigits:12, notation:Number(value) < 0.00000001 ? 'scientific' : 'standard'
@@ -2218,11 +2285,12 @@ window.cncStockGeometry = (() => {
 
   function setBusy(busy) {
     adminBusy = busy;
-    ['settingFields','materialFields','passwordFields','millFields','inventoryFields','rawMaterialFields','logout','refreshList','downloadPortable','exportBackup','importBackup'].forEach(id => el(id).disabled = busy);
+    ['settingFields','materialFields','passwordFields','accountFields','millFields','inventoryFields','rawMaterialFields','logout','refreshList','downloadPortable','exportBackup','importBackup'].forEach(id => el(id).disabled = busy);
     el('settingList').querySelectorAll('button').forEach(button => button.disabled = busy);
     el('materialList').querySelectorAll('button').forEach(button => button.disabled = busy);
     el('manageMaterials').disabled = busy; el('editSelectedMaterial').disabled = busy;
     el('passwordList').querySelectorAll('button').forEach(button => button.disabled = busy);
+    el('accountList').querySelectorAll('button').forEach(button => button.disabled = busy);
     el('rawMaterialListBody').querySelectorAll('button').forEach(button => button.disabled = busy);
   }
   function updateUnitLabels() {
@@ -2248,7 +2316,7 @@ window.cncStockGeometry = (() => {
     materialCatalog = []; el('materialList').replaceChildren(); el('materialListStatus').textContent = ''; fill(el('editMaterial'), [], 'Select material');
     updateSelectedMaterial();
     el('workspace').hidden = true; el('loginCard').hidden = false;
-    el('password').value = ''; resetPasswordEditor(); el('passwordList').replaceChildren(); el('passwordListStatus').textContent = ''; el('passwordDetails').open = false;
+    el('password').value = ''; resetPasswordEditor(); el('passwordList').replaceChildren(); el('passwordListStatus').textContent = ''; el('passwordDetails').open = false; resetAccountEditor(); el('accountList').replaceChildren(); el('accountListStatus').textContent=''; el('accountDetails').open=false;
     el('loginStatus').textContent = text || '';
     wsAuthChanged();
     if (showLogin) wsRequestLogin(); else wsCloseLogin();
@@ -2370,8 +2438,8 @@ window.cncStockGeometry = (() => {
     finally {if (token === active) setBusy(false);}
   }
   async function fetchSettings(active) {
-    const [items, materials, passwords] = await Promise.all([rpc('adminListSettings', active),rpc('adminListMaterials', active),rpc('adminListPasswords', active)]);
-    if (token === active) {renderMaterials(materials); renderSettings(items); renderPasswords(passwords); await refreshWorkspaceData();}
+    const [items, materials, passwords, accounts] = await Promise.all([rpc('adminListSettings', active),rpc('adminListMaterials', active),rpc('adminListPasswords', active),rpc('adminListAccounts', active)]);
+    if (token === active) {renderMaterials(materials); renderSettings(items); renderPasswords(passwords); renderAccounts(accounts); await refreshWorkspaceData();}
   }
   async function refreshSettings() {
     if (!token || adminBusy) return;
@@ -2474,6 +2542,77 @@ window.cncStockGeometry = (() => {
       if (token !== active) return;
       if (removed && message(error).includes('AUTH_REQUIRED')) endSession('Password removed. Sign in with another accepted password or the admin / Feds201 fallback.', true);
       else {adminError(error); if (token === active) el('passwordStatus').textContent = message(error);}
+    } finally {if (token === active) setBusy(false);}
+  }
+
+  function accountMessage(text) {el('adminStatus').textContent = text; el('accountStatus').textContent = text;}
+  function resetAccountEditor() {
+    accountOriginal = null; el('addAccountForm').reset();
+    el('accountPassword').required = true; el('accountConfirm').required = true;
+    el('accountEditorTitle').textContent = 'Add admin account'; el('saveAccount').textContent = 'Add account'; el('cancelAccountEdit').textContent = 'Clear form';
+    el('accountFormHelp').textContent = 'Passwords use 8–128 characters. Add up to 20 accounts. Editing or removing an account signs it out.';
+    el('accountStatus').textContent = '';
+  }
+  function renderAccounts(items) {
+    el('accountList').replaceChildren();
+    const customCount = items.filter(item => !item.isDefault).length;
+    el('accountListStatus').textContent = 'Permanent fallback + ' + customCount + (customCount === 1 ? ' additional account' : ' additional accounts');
+    items.forEach(item => {
+      const card = document.createElement('article'); card.className = 'setting';
+      const heading = document.createElement('h3'); heading.textContent = item.username;
+      const detail = document.createElement('p'); detail.className = 'hint';
+      detail.textContent = item.isDefault ? 'Username: admin · Password: Feds201 · Always enabled' : 'Username: '+item.username+' · Password is hidden';
+      card.append(heading,detail);
+      if (!item.isDefault) {
+        const actions = document.createElement('div'); actions.className = 'actions';
+        const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'secondary small'; edit.textContent = 'Edit';
+        edit.addEventListener('click', () => {
+          if (adminBusy) return;
+          resetAccountEditor(); accountOriginal = item.id; el('accountUsername').value = item.username;
+          el('accountPassword').required = false; el('accountConfirm').required = false;
+          el('accountEditorTitle').textContent = 'Edit admin account'; el('saveAccount').textContent = 'Save account changes'; el('cancelAccountEdit').textContent = 'Cancel edit';
+          el('accountFormHelp').textContent = 'Leave both password fields blank to keep the password. Saving signs this account out; the default account remains available.';
+          el('accountUsername').focus();
+        });
+        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'danger small'; remove.textContent = 'Remove';
+        remove.addEventListener('click', () => removeAccount(item));
+        actions.append(edit,remove); card.append(actions);
+      }
+      el('accountList').append(card);
+    });
+  }
+  el('cancelAccountEdit').addEventListener('click', () => {if (!adminBusy) resetAccountEditor();});
+  el('addAccountForm').addEventListener('submit', async event => {
+    event.preventDefault(); if (!token || adminBusy) return;
+    if (el('accountPassword').value !== el('accountConfirm').value) {accountMessage('The passwords do not match.'); el('accountConfirm').focus(); return;}
+    const active = token, label = el('accountUsername').value.trim(), password = el('accountPassword').value, editing = accountOriginal;
+    let saved = false;
+    setBusy(true); accountMessage(editing ? 'Updating account…' : 'Adding account…');
+    try {
+      if (editing) await rpc('adminUpdateAccount', active, editing, label, password);
+      else await rpc('adminAddAccount', active, label, password);
+      saved = true; if (token !== active) return;
+      resetAccountEditor();
+      const items = await rpc('adminListAccounts', active); if (token !== active) return;
+      renderAccounts(items); accountMessage(editing ? 'Admin account updated. The admin / Feds201 fallback is still enabled.' : 'Admin account added. The admin / Feds201 fallback is still enabled.');
+    } catch (error) {
+      if (token !== active) return;
+      if (saved && message(error).includes('AUTH_REQUIRED')) endSession('Account updated. Sign in with its updated credentials. The admin / Feds201 fallback is available.', true);
+      else {adminError(error); if (token === active) el('accountStatus').textContent = message(error);}
+    } finally {if (token === active) setBusy(false);}
+  });
+  async function removeAccount(item) {
+    if (!token || adminBusy || item.isDefault || !window.confirm('Remove the admin account "' + item.username + '"? Sessions using this account will be signed out. The admin / Feds201 fallback will stay available.')) return;
+    const active = token; let removed = false; setBusy(true); accountMessage('Removing account…');
+    try {
+      await rpc('adminDeleteAccount', active, item.id); removed = true; if (token !== active) return;
+      if (accountOriginal === item.id) resetAccountEditor();
+      const items = await rpc('adminListAccounts', active); if (token !== active) return;
+      renderAccounts(items); accountMessage('Admin account removed. The admin / Feds201 fallback is still enabled.');
+    } catch (error) {
+      if (token !== active) return;
+      if (removed && message(error).includes('AUTH_REQUIRED')) endSession('Account removed. Sign in with another account or the admin / Feds201 fallback.', true);
+      else {adminError(error); if (token === active) el('accountStatus').textContent = message(error);}
     } finally {if (token === active) setBusy(false);}
   }
 

@@ -83,10 +83,25 @@
           <button id="importBackup" class="secondary" type="button">Import JSON backup</button>
           <input id="importFile" type="file" accept=".json,application/json" hidden>
         </div>
-        <p class="hint">A copy opened in a fresh browser uses admin / Feds201. Additional admin passwords stay with this browser and are not included in data exports.</p>
-      </section><details id="passwordDetails" class="card password-card">
+        <p class="hint">A copy opened in a fresh browser uses admin / Feds201. Admin accounts and additional passwords stay with this browser and are not included in data exports.</p>
+      </section><details id="accountDetails" class="card password-card account-card">
+        <summary>Admin accounts</summary>
+        <p class="hint">Each admin has a separate username and password. Both are case-insensitive. All admins have the same editing access. The default account stays enabled.</p>
+        <p id="accountStatus" class="status" role="status" aria-live="polite"></p>
+        <div class="admin-layout">
+          <form id="addAccountForm"><fieldset id="accountFields">
+            <h3 id="accountEditorTitle">Add admin account</h3>
+            <label for="accountUsername">Username</label><input id="accountUsername" required maxlength="80" placeholder="e.g. mentor.jane" autocomplete="off">
+            <label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+            <label for="accountConfirm">Confirm password</label><input id="accountConfirm" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+            <p id="accountFormHelp" class="hint">Passwords use 8–128 characters. Add up to 20 accounts. Editing or removing an account signs it out.</p>
+            <div class="actions"><button id="saveAccount" type="submit">Add account</button><button id="cancelAccountEdit" class="secondary" type="button">Clear form</button></div>
+          </fieldset></form>
+          <div><h3>Admin usernames</h3><p id="accountListStatus" class="hint" role="status" aria-live="polite"></p><div id="accountList"></div></div>
+        </div>
+      </details><details id="passwordDetails" class="card password-card">
         <summary>Admin passwords</summary>
-        <p class="hint">All passwords use the username <strong>admin</strong>. The fallback password <strong>admin</strong> is always enabled and cannot be changed or removed. Anyone who knows it can edit this database.</p>
+        <p class="hint">These additional passwords use the username <strong>admin</strong>. For a separate username, use Admin accounts above. The fallback password <strong>Feds201</strong> is always enabled and cannot be changed or removed. Anyone who knows it can edit this database.</p>
         <p id="passwordStatus" class="status" role="status" aria-live="polite"></p>
         <div class="admin-layout">
           <form id="addPasswordForm"><fieldset id="passwordFields">
@@ -100,7 +115,7 @@
           <div><h3>Accepted admin passwords</h3><p id="passwordListStatus" class="hint" role="status" aria-live="polite"></p><div id="passwordList"></div></div>
         </div>
       </details></div></div></section><section class="workspace-view" data-page="whats-new" hidden><section id="whatsNewPage" class="card" aria-labelledby="whatsNewHeading"><div class="toolbar"><h2 id="whatsNewHeading" tabindex="-1">Recent updates</h2></div><!-- WHATS_NEW --></section></section></main><footer id="appVersion" class="app-version" aria-label="Application version">Version __CNC_VERSION__ · CNC Database</footer><section id="adminPanel" class="login-overlay" hidden aria-label="Admin login"><section id="loginCard" class="card">
-      <h2>Admin login</h2><p class="hint">Sign in to add mills and maintain cutting settings. Username: admin. Default fallback password: Feds201.</p>
+      <h2>Admin login</h2><p class="hint">Sign in to add mills and maintain cutting settings. Use your admin username and password. Default fallback: admin / Feds201.</p>
       <form id="loginForm"><fieldset id="loginFields">
         <label for="username">Username</label><input id="username" name="username" autocomplete="username" value="admin" required maxlength="100">
         <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
@@ -126,7 +141,7 @@
   let token = '', original = null, adminBusy = false, loginBusy = false;
   const imageValues = {toolImage:''};
   let materialCatalog = [], materialOriginal = null, materialPhoto = '';
-  let passwordOriginal = null;
+  let passwordOriginal = null, accountOriginal = null;
   const message = error => error && error.message ? error.message : String(error);
   const formatValue = value => Number(value).toLocaleString(undefined, {
     maximumSignificantDigits:12, notation:Number(value) < 0.00000001 ? 'scientific' : 'standard'
@@ -266,11 +281,12 @@
 
   function setBusy(busy) {
     adminBusy = busy;
-    ['settingFields','materialFields','passwordFields','millFields','inventoryFields','rawMaterialFields','logout','refreshList','downloadPortable','exportBackup','importBackup'].forEach(id => el(id).disabled = busy);
+    ['settingFields','materialFields','passwordFields','accountFields','millFields','inventoryFields','rawMaterialFields','logout','refreshList','downloadPortable','exportBackup','importBackup'].forEach(id => el(id).disabled = busy);
     el('settingList').querySelectorAll('button').forEach(button => button.disabled = busy);
     el('materialList').querySelectorAll('button').forEach(button => button.disabled = busy);
     el('manageMaterials').disabled = busy; el('editSelectedMaterial').disabled = busy;
     el('passwordList').querySelectorAll('button').forEach(button => button.disabled = busy);
+    el('accountList').querySelectorAll('button').forEach(button => button.disabled = busy);
     el('rawMaterialListBody').querySelectorAll('button').forEach(button => button.disabled = busy);
   }
   function updateUnitLabels() {
@@ -296,7 +312,7 @@
     materialCatalog = []; el('materialList').replaceChildren(); el('materialListStatus').textContent = ''; fill(el('editMaterial'), [], 'Select material');
     updateSelectedMaterial();
     el('workspace').hidden = true; el('loginCard').hidden = false;
-    el('password').value = ''; resetPasswordEditor(); el('passwordList').replaceChildren(); el('passwordListStatus').textContent = ''; el('passwordDetails').open = false;
+    el('password').value = ''; resetPasswordEditor(); el('passwordList').replaceChildren(); el('passwordListStatus').textContent = ''; el('passwordDetails').open = false; resetAccountEditor(); el('accountList').replaceChildren(); el('accountListStatus').textContent=''; el('accountDetails').open=false;
     el('loginStatus').textContent = text || '';
     wsAuthChanged();
     if (showLogin) wsRequestLogin(); else wsCloseLogin();
@@ -418,8 +434,8 @@
     finally {if (token === active) setBusy(false);}
   }
   async function fetchSettings(active) {
-    const [items, materials, passwords] = await Promise.all([rpc('adminListSettings', active),rpc('adminListMaterials', active),rpc('adminListPasswords', active)]);
-    if (token === active) {renderMaterials(materials); renderSettings(items); renderPasswords(passwords); await refreshWorkspaceData();}
+    const [items, materials, passwords, accounts] = await Promise.all([rpc('adminListSettings', active),rpc('adminListMaterials', active),rpc('adminListPasswords', active),rpc('adminListAccounts', active)]);
+    if (token === active) {renderMaterials(materials); renderSettings(items); renderPasswords(passwords); renderAccounts(accounts); await refreshWorkspaceData();}
   }
   async function refreshSettings() {
     if (!token || adminBusy) return;
@@ -522,6 +538,77 @@
       if (token !== active) return;
       if (removed && message(error).includes('AUTH_REQUIRED')) endSession('Password removed. Sign in with another accepted password or the admin / Feds201 fallback.', true);
       else {adminError(error); if (token === active) el('passwordStatus').textContent = message(error);}
+    } finally {if (token === active) setBusy(false);}
+  }
+
+  function accountMessage(text) {el('adminStatus').textContent = text; el('accountStatus').textContent = text;}
+  function resetAccountEditor() {
+    accountOriginal = null; el('addAccountForm').reset();
+    el('accountPassword').required = true; el('accountConfirm').required = true;
+    el('accountEditorTitle').textContent = 'Add admin account'; el('saveAccount').textContent = 'Add account'; el('cancelAccountEdit').textContent = 'Clear form';
+    el('accountFormHelp').textContent = 'Passwords use 8–128 characters. Add up to 20 accounts. Editing or removing an account signs it out.';
+    el('accountStatus').textContent = '';
+  }
+  function renderAccounts(items) {
+    el('accountList').replaceChildren();
+    const customCount = items.filter(item => !item.isDefault).length;
+    el('accountListStatus').textContent = 'Permanent fallback + ' + customCount + (customCount === 1 ? ' additional account' : ' additional accounts');
+    items.forEach(item => {
+      const card = document.createElement('article'); card.className = 'setting';
+      const heading = document.createElement('h3'); heading.textContent = item.username;
+      const detail = document.createElement('p'); detail.className = 'hint';
+      detail.textContent = item.isDefault ? 'Username: admin · Password: Feds201 · Always enabled' : 'Username: '+item.username+' · Password is hidden';
+      card.append(heading,detail);
+      if (!item.isDefault) {
+        const actions = document.createElement('div'); actions.className = 'actions';
+        const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'secondary small'; edit.textContent = 'Edit';
+        edit.addEventListener('click', () => {
+          if (adminBusy) return;
+          resetAccountEditor(); accountOriginal = item.id; el('accountUsername').value = item.username;
+          el('accountPassword').required = false; el('accountConfirm').required = false;
+          el('accountEditorTitle').textContent = 'Edit admin account'; el('saveAccount').textContent = 'Save account changes'; el('cancelAccountEdit').textContent = 'Cancel edit';
+          el('accountFormHelp').textContent = 'Leave both password fields blank to keep the password. Saving signs this account out; the default account remains available.';
+          el('accountUsername').focus();
+        });
+        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'danger small'; remove.textContent = 'Remove';
+        remove.addEventListener('click', () => removeAccount(item));
+        actions.append(edit,remove); card.append(actions);
+      }
+      el('accountList').append(card);
+    });
+  }
+  el('cancelAccountEdit').addEventListener('click', () => {if (!adminBusy) resetAccountEditor();});
+  el('addAccountForm').addEventListener('submit', async event => {
+    event.preventDefault(); if (!token || adminBusy) return;
+    if (el('accountPassword').value !== el('accountConfirm').value) {accountMessage('The passwords do not match.'); el('accountConfirm').focus(); return;}
+    const active = token, label = el('accountUsername').value.trim(), password = el('accountPassword').value, editing = accountOriginal;
+    let saved = false;
+    setBusy(true); accountMessage(editing ? 'Updating account…' : 'Adding account…');
+    try {
+      if (editing) await rpc('adminUpdateAccount', active, editing, label, password);
+      else await rpc('adminAddAccount', active, label, password);
+      saved = true; if (token !== active) return;
+      resetAccountEditor();
+      const items = await rpc('adminListAccounts', active); if (token !== active) return;
+      renderAccounts(items); accountMessage(editing ? 'Admin account updated. The admin / Feds201 fallback is still enabled.' : 'Admin account added. The admin / Feds201 fallback is still enabled.');
+    } catch (error) {
+      if (token !== active) return;
+      if (saved && message(error).includes('AUTH_REQUIRED')) endSession('Account updated. Sign in with its updated credentials. The admin / Feds201 fallback is available.', true);
+      else {adminError(error); if (token === active) el('accountStatus').textContent = message(error);}
+    } finally {if (token === active) setBusy(false);}
+  });
+  async function removeAccount(item) {
+    if (!token || adminBusy || item.isDefault || !window.confirm('Remove the admin account "' + item.username + '"? Sessions using this account will be signed out. The admin / Feds201 fallback will stay available.')) return;
+    const active = token; let removed = false; setBusy(true); accountMessage('Removing account…');
+    try {
+      await rpc('adminDeleteAccount', active, item.id); removed = true; if (token !== active) return;
+      if (accountOriginal === item.id) resetAccountEditor();
+      const items = await rpc('adminListAccounts', active); if (token !== active) return;
+      renderAccounts(items); accountMessage('Admin account removed. The admin / Feds201 fallback is still enabled.');
+    } catch (error) {
+      if (token !== active) return;
+      if (removed && message(error).includes('AUTH_REQUIRED')) endSession('Account removed. Sign in with another account or the admin / Feds201 fallback.', true);
+      else {adminError(error); if (token === active) el('accountStatus').textContent = message(error);}
     } finally {if (token === active) setBusy(false);}
   }
 

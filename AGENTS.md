@@ -10,7 +10,7 @@ Read this file before editing. Follow the user’s latest instructions.
 - Preserve existing shop data, credentials, backup compatibility and the mentor notice.
 - Do not transfer ownership or change account access unless asked.
 - Keep local/offline data independent from shared data. Do not imply they synchronize.
-- Keep `config.js` limited to the public project URL and publishable key. Never expose passwords, private tokens or server keys in README files, client configuration or work logs. Preserve the existing case-insensitive admin login and additional passwords.
+- Keep `config.js` limited to the public project URL and publishable key. Never expose passwords, private tokens or server keys in README files, client configuration or work logs. Preserve case-insensitive admin accounts, the permanent default login and legacy additional passwords. Require admin authentication for account management; never expose credential hashes or usernames publicly. Editing/removing accounts must revoke their sessions.
 
 ## Edit the source, then build
 

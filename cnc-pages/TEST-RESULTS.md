@@ -1,3 +1,9 @@
+# v1.16.14 validation
+
+Passed: 34 shared backend cases and 21 credential stress cases. Separate-account checks cover case-insensitive username/password login, uniqueness/reserved names, credential isolation, private lists/exports, legacy/default access, password reset and rename/delete session revocation across fresh requests, malformed saved credentials, cross-tab changes, concurrent shop writes and compare-and-swap conflicts. Both editions passed account-management browser checks, self-edit signout, logout clearing and mobile fit.
+
+The broad run passed 42/44 commands initially. Corrected a stale test that clicked the removed Beta tab and a Notes test that clicked before admin loading completed; both corrected tests then passed, covering all 44 commands. Existing passwords, backups, drawings, placement/undo, jobs, inventory, notes and games passed. Build and whitespace checks passed. Beta Testing remains off. Live API v30 verified private account-list fields, forged-access denial, case-insensitive default login/logout and unchanged shop data; no production accounts were created for tests.
+
 # v1.16.13 validation
 
 Passed: 33 backend cases, including automatic immutable job dates, backup/portable preservation, invalid timestamp rejection, reliable create-report recovery, truly unknown legacy dates, delete/undo and admin creation. Both editions passed date sort/filter/completed-job checks, stable planned order and Dashboard order, disabled move controls in sorted views, offline snapshots, public roles and mobile layout. Existing cut-order and public-planning/undo regressions passed. Live API v29 returned consistent valid dates and preserved public-data privacy; verification was read-only with no production jobs created/changed. Build and whitespace checks passed. Beta Testing remains off.

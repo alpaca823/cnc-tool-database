@@ -483,6 +483,13 @@
         ids.add(credential.id); labels.add(credential.label.toLowerCase());
       }
     }
+    if(auth.accounts===undefined)auth.accounts=[];
+    if(!Array.isArray(auth.accounts)||auth.accounts.length>MAX_PASSWORDS)throw new Error('The saved admin account list is invalid.');
+    const accountIds=new Set([DEFAULT_PASSWORD_ID,...(auth.passwords||[]).map(row=>row.id)]),usernames=new Set(['admin']);
+    for(const account of auth.accounts){
+      if(!validCredential(account)||typeof account.id!=='string'||!account.id||accountIds.has(account.id)||typeof account.username!=='string'||account.username!==account.username.trim()||!account.username||account.username.length>80||usernames.has(account.username.toLowerCase()))throw new Error('The saved admin account list is invalid.');
+      accountIds.add(account.id);usernames.add(account.username.toLowerCase());
+    }
     const settings = validateSettings(value.settings,true);
     const rawMaterials = value.rawMaterials === undefined ? [] : validateRawMaterials(value.rawMaterials,true);
     const data = {...value,settings,rawMaterials,feedback:validateFeedback(value.feedback===undefined?[]:value.feedback),cutDrawings:validateDrawingFiles(value.cutDrawings===undefined?[]:value.cutDrawings),reports:validateReports(value.reports===undefined?[]:value.reports,true),cuts:validateCuts(value.cuts === undefined ? [] : value.cuts,true),notes:validateNotes(value.notes === undefined ? [] : value.notes,true),materials:materialLibrary(settings,value.materials,true,rawMaterials),mills:millLibrary(settings,value.mills,true)};
@@ -540,7 +547,7 @@
   function requireAdmin(token,state) {
     const session = typeof token === 'string' ? sessions.get(token) : null;
     const credentialValid = session && (session.credentialId === DEFAULT_PASSWORD_ID ||
-      state.auth.passwords.some(credential => credential.id === session.credentialId && credential.version === session.credentialVersion));
+      [...state.auth.passwords,...state.auth.accounts].some(credential => credential.id === session.credentialId && credential.version === session.credentialVersion));
     if (!session || session.expiresAt <= Date.now() || session.version !== state.auth.version || !credentialValid) {
       if (typeof token === 'string') sessions.delete(token);
       throw new Error('AUTH_REQUIRED: Your admin session expired. Please sign in again.');
@@ -572,8 +579,19 @@
     }
   }
   function verifyPasswordListUnchanged(state,latest) {
-    if (state.auth.version !== latest.auth.version || JSON.stringify(state.auth.passwords) !== JSON.stringify(latest.auth.passwords))
+    if (state.auth.version !== latest.auth.version || JSON.stringify(state.auth.passwords) !== JSON.stringify(latest.auth.passwords) || JSON.stringify(state.auth.accounts) !== JSON.stringify(latest.auth.accounts))
       throw new Error('The admin password list changed. Refresh the list and try again.');
+  }
+  function accountUsername(username,accounts,exceptId){
+    const result=typeof username==='string'?username.trim():'';
+    if(!result||result.length>80)throw new Error('Username is required and must be at most 80 characters.');
+    if(result.toLowerCase()==='admin'||accounts.some(row=>row.id!==exceptId&&row.username.toLowerCase()===result.toLowerCase()))throw new Error('That username already exists. Choose a different username.');
+    return result;
+  }
+  function customAccount(state,id){
+    const account=state.auth.accounts.find(row=>row.id===id);
+    if(!account)throw new Error('That admin account no longer exists. Refresh and try again.');
+    return account;
   }
   function revokePasswordSessions(id) {
     for (const [token,session] of sessions) if (session.credentialId === id) sessions.delete(token);
@@ -706,7 +724,7 @@
       try {seed = element ? JSON.parse(element.textContent) : {format:'cnc-local-portable',schemaVersion:1,settings:[]};}
       catch (_) {throw new Error('The settings embedded in this file are invalid. No data has been saved.');}
       const data = portable(seed);
-      const auth = {...await createAuth('Feds201'),passwords:[]};
+      const auth = {...await createAuth('Feds201'),passwords:[],accounts:[]};
       // Another tab may have initialized the shared browser store while hashing.
       if (storageRead() != null) {await migratePasswords(); return;}
       storageWrite({format:'cnc-local-database',schemaVersion:1,revision:0,...data,auth});
@@ -901,16 +919,23 @@
     },
     async adminLogin(username,password) {
       const state = readState();
-      if (String(username).toLowerCase() !== 'admin' || typeof password !== 'string' || password.length > 128) throw new Error('Incorrect username or password.');
+      const user=String(username).trim().toLowerCase();
+      if (typeof password !== 'string' || password.length > 128) throw new Error('Incorrect username or password.');
       let credential = null;
-      if (password.toLowerCase() !== 'feds201') {
-        for (const item of state.auth.passwords) {
-          if ((passwordsEqual(await hashPassword(password,item.salt),item.hash) || passwordsEqual(await hashPassword(password.toLowerCase(),item.salt),item.hash))) {credential = item; break;}
+      if(user==='admin'){
+        if(password.toLowerCase()!=='feds201'){
+          for(const item of state.auth.passwords){
+            if(passwordsEqual(await hashPassword(password,item.salt),item.hash)||passwordsEqual(await hashPassword(password.toLowerCase(),item.salt),item.hash)){credential=item;break;}
+          }
+          if(!credential)throw new Error('Incorrect username or password.');
         }
-        if (!credential) throw new Error('Incorrect username or password.');
+      }else{
+        const account=state.auth.accounts.find(row=>row.username.toLowerCase()===user);
+        if(!account||!passwordsEqual(await hashPassword(password.toLowerCase(),account.salt),account.hash))throw new Error('Incorrect username or password.');
+        credential=account;
       }
       const current = readState();
-      if (current.auth.version !== state.auth.version || (credential && !current.auth.passwords.some(item =>
+      if (current.auth.version !== state.auth.version || (credential && ![...current.auth.passwords,...current.auth.accounts].some(item =>
           item.id === credential.id && item.version === credential.version && item.salt === credential.salt && item.hash === credential.hash)))
         throw new Error('The admin password changed. Please sign in again.');
       const token = uid(), expiresAt = Date.now() + 3600000;
@@ -919,6 +944,32 @@
       return {token,expiresAt};
     },
     adminLogout(token) {sessions.delete(token); return true;},
+    adminListAccounts(token){
+      const state=readState();requireAdmin(token,state);
+      return [{id:DEFAULT_PASSWORD_ID,username:'admin',isDefault:true},...state.auth.accounts.map(({id,username})=>({id,username,isDefault:false}))];
+    },
+    async adminAddAccount(token,username,password){
+      const state=readState();requireAdmin(token,state);
+      const name=accountUsername(username,state.auth.accounts);validateNewPassword(password);
+      if(state.auth.accounts.length>=MAX_PASSWORDS)throw new Error('You can save at most 20 additional admin accounts.');
+      const account={id:uid(),username:name,...await createAuth(password)};
+      const latest=readState();requireAdmin(token,latest);verifyPasswordListUnchanged(state,latest);
+      latest.auth.accounts.push(account);commit(latest);return true;
+    },
+    async adminUpdateAccount(token,id,username,newPassword){
+      const state=readState();requireAdmin(token,state);const previous=customAccount(state,id);
+      const name=accountUsername(username,state.auth.accounts,id);let account={...previous,username:name,version:uid()};
+      if(newPassword!==undefined&&newPassword!==null&&newPassword!==''){
+        validateNewPassword(newPassword);account={id,username:name,...await createAuth(newPassword)};
+      }
+      const latest=readState();requireAdmin(token,latest);verifyPasswordListUnchanged(state,latest);
+      latest.auth.accounts[latest.auth.accounts.findIndex(row=>row.id===id)]=account;
+      commit(latest);revokePasswordSessions(id);return true;
+    },
+    adminDeleteAccount(token,id){
+      const state=readState();requireAdmin(token,state);customAccount(state,id);
+      state.auth.accounts=state.auth.accounts.filter(row=>row.id!==id);commit(state);revokePasswordSessions(id);return true;
+    },
     adminListPasswords(token) {
       const state = readState(); requireAdmin(token,state);
       return [{id:DEFAULT_PASSWORD_ID,label:DEFAULT_PASSWORD_LABEL,isDefault:true},
@@ -1078,15 +1129,16 @@
     },
     async adminChangePassword(token,currentPassword,newPassword) {
       const state = readState(); const session = requireAdmin(token,state);
-      const credential = customPassword(state,session.credentialId);
+      const named=state.auth.accounts.some(row=>row.id===session.credentialId);
+      const credential = named?customAccount(state,session.credentialId):customPassword(state,session.credentialId);
       if (typeof currentPassword !== 'string' || currentPassword.length > 128 ||
-          !passwordsEqual(await hashPassword(currentPassword,credential.salt),credential.hash)) throw new Error('Current password is incorrect.');
+          !(passwordsEqual(await hashPassword(currentPassword,credential.salt),credential.hash)||passwordsEqual(await hashPassword(currentPassword.toLowerCase(),credential.salt),credential.hash))) throw new Error('Current password is incorrect.');
       validateNewPassword(newPassword);
-      await rejectDuplicatePassword(newPassword,state.auth.passwords,credential.id);
-      const replacement = {id:credential.id,label:credential.label,...await createAuth(newPassword)};
+      if(!named)await rejectDuplicatePassword(newPassword,state.auth.passwords,credential.id);
+      const replacement = {id:credential.id,...(named?{username:credential.username}:{label:credential.label}),...await createAuth(newPassword)};
       const latest = readState(); requireAdmin(token,latest);
       verifyPasswordListUnchanged(state,latest);
-      latest.auth.passwords[latest.auth.passwords.findIndex(item => item.id === credential.id)] = replacement;
+      const list=named?latest.auth.accounts:latest.auth.passwords;list[list.findIndex(item=>item.id===credential.id)]=replacement;
       commit(latest); revokePasswordSessions(credential.id); return true;
     },
     adminExportBackup(token) {
@@ -1103,7 +1155,7 @@
       state.feedback = backup.feedback===undefined?state.feedback:data.feedback; state.settings = data.settings; state.materials = data.materials; state.mills = data.mills; state.rawMaterials = data.rawMaterials; state.notes = data.notes; state.cuts = data.cuts; state.reports = data.reports; state.cutDrawings = data.cutDrawings; commit(state); return true;
     }
   };
-  const writes = new Set(['submitFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminUndoReport','adminSetCutPriority','adminMoveCut','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','adminSaveNote','adminDeleteNote','adminSaveSetting','adminDeleteSetting','adminChangePassword','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminImportBackup','adminSaveMaterial','adminDeleteMaterial','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveRawMaterial','adminDeleteRawMaterial']);
+  const writes = new Set(['adminAddAccount','adminUpdateAccount','adminDeleteAccount','submitFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminUndoReport','adminSetCutPriority','adminMoveCut','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','adminSaveNote','adminDeleteNote','adminSaveSetting','adminDeleteSetting','adminChangePassword','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminImportBackup','adminSaveMaterial','adminDeleteMaterial','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveRawMaterial','adminDeleteRawMaterial']);
   window.cncLocal = Object.freeze({
     ready,
     async call(name,...args) {

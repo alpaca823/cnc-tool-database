@@ -38,3 +38,5 @@ Totals are stored only in `cnc_drawing_downloads`, separate from inventory state
 For an existing installation, apply `supabase/drawing-downloads.sql` once before deploying the updated API. New installations include it in `schema.sql`. The maintained production project was upgraded as part of this release.
 
 Admins can edit **Low-stock alert at** on each material sheet entry through Materials or Inventory → Edit stock. Alerts apply to the piece count for that size/batch, with status shown in Materials, Inventory and the Dashboard. Blank means out-of-stock alerts only; new remnants do not inherit a source entry’s threshold.
+
+Admins can create, rename, reset or remove separate logins in **Settings → Admin accounts**. Usernames and passwords are case-insensitive. Existing shared-login passwords remain available under Admin passwords. Account credentials are excluded from data exports; shared and offline accounts are independent.

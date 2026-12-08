@@ -33,3 +33,5 @@ Admins can set **Low-stock alert at** when adding/editing a sheet entry in Mater
 Cutting settings include optional **Stepover (%)**: a percentage of the mill diameter, greater than 0 and up to 100%. Admins edit it for a mill/material pair in Feeds & Speeds. Blank entries show Not specified. Saved values are included in backups and offline copies.
 
 Job Queue → Order supports **Date added: newest first** and **Date added: oldest first**. This changes only the list view, not the planned cutting order or Dashboard queue. Original dates survive edits, backups and undo. Older jobs use their creation report when available; otherwise they show Unknown and sort last. Move controls are available only in an unfiltered Planned cutting order view.
+
+Admins can create, rename, reset or remove separate logins in **Settings → Admin accounts**. Usernames and passwords are case-insensitive. Existing shared-login passwords remain available under Admin passwords. Account credentials are excluded from data exports; shared and offline accounts are independent.

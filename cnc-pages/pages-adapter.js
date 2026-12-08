@@ -31,7 +31,7 @@
    return visitPromise;
   },
   visitorStats(){return ready.then(()=>invoke('getVisitorStats',[]));},
-  async call(name,...args){await ready;const value=await enqueue(name,args);if(name.startsWith('report')||name.startsWith('admin')&&!['adminLogin','adminLogout','adminListSettings','adminListMaterials','adminListPasswords','adminListReports','adminListDrawingDownloads','adminExportBackup','adminPortableData'].includes(name)){cached=null;expires=0;}return value;},
+  async call(name,...args){await ready;const value=await enqueue(name,args);if(name.startsWith('report')||name.startsWith('admin')&&!['adminLogin','adminLogout','adminListSettings','adminListMaterials','adminListAccounts','adminListPasswords','adminListReports','adminListDrawingDownloads','adminExportBackup','adminPortableData'].includes(name)){cached=null;expires=0;}return value;},
   workspaceData(){
    if(cached&&Date.now()<expires)return Promise.resolve(cached);
    if(!pending)pending=ready.then(()=>enqueue('getWorkspaceData',[])).then(value=>{cached=value;expires=Date.now()+5000;return value;}).finally(()=>{pending=null;});

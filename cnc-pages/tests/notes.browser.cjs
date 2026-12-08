@@ -7,7 +7,7 @@ const{fixture}=require('./shared-fixture.cjs');
 
   await page.goto('http://localhost:31473/');await page.waitForFunction(()=>!document.getElementById('loginFields').disabled);
   await page.locator('.nav-button[data-page=notes]').click();assert.equal(await page.locator('#addNote').isVisible(),false);
-  await page.locator('#toggleView').click();await page.locator('#password').fill('Feds201');await page.locator('#loginForm button').click();await page.locator('#workspace').waitFor({state:'visible'});
+  await page.locator('#toggleView').click();await page.locator('#password').fill('Feds201');await page.locator('#loginForm button').click();await page.locator('#workspace').waitFor({state:'visible'});await page.waitForFunction(()=>!adminBusy);
   await page.locator('#addNote').click();await page.locator('#noteTitle').fill('Setup <test>');await page.locator('#noteBody').fill('First line\n<img src=x onerror=alert(1)>');await page.locator('#noteForm button[type=submit]').click();await page.locator('#noteEditor').waitFor({state:'hidden'});await page.locator('.shop-note').waitFor();
   assert.equal(await page.locator('.shop-note img').count(),0);assert.match(await page.locator('.note-body').textContent(),/First line\n<img/);
   await page.locator('.shop-note button').filter({hasText:'Edit'}).click();await page.locator('#noteBody').fill('Updated reminder');await page.locator('#noteForm button[type=submit]').click();await page.locator('#noteEditor').waitFor({state:'hidden'});
@@ -16,7 +16,7 @@ const{fixture}=require('./shared-fixture.cjs');
   await page.reload();await page.waitForFunction(()=>!document.getElementById('loginFields').disabled);await page.locator('.nav-button[data-page=notes]').click();await page.locator('.shop-note').waitFor();assert.equal(await page.locator('.shop-note button').count(),0);assert.equal(await page.locator('#noteEditor').isVisible(),false);assert.equal(await page.locator('#mentorNotice').isVisible(),false);
   await page.locator('#globalSearch').fill('missing');assert.equal(await page.locator('.shop-note').count(),0);await page.locator('#globalSearch').fill('reminder');assert.equal(await page.locator('.shop-note').count(),1);
   await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-  await page.setViewportSize({width:1440,height:1000});await page.locator('#toggleView').click();await page.locator('#password').fill('Feds201');await page.locator('#loginForm button').click();await page.locator('#workspace').waitFor({state:'visible'});page.on('dialog',d=>d.accept());await page.locator('.shop-note button').filter({hasText:'Delete'}).click();await page.locator('.shop-note').waitFor({state:'detached'});assert.deepEqual(errors,[]);await context.close();
+  await page.setViewportSize({width:1440,height:1000});await page.locator('#toggleView').click();await page.locator('#password').fill('Feds201');await page.locator('#loginForm button').click();await page.locator('#workspace').waitFor({state:'visible'});await page.waitForFunction(()=>!adminBusy);page.on('dialog',d=>d.accept());await page.locator('.shop-note button').filter({hasText:'Delete'}).click();await page.locator('.shop-note').waitFor({state:'detached'});assert.deepEqual(errors,[]);await context.close();
  }
  console.log('PASS: local/shared Notes CRUD, literal text, public roles, search, backups, offline snapshots and mobile layout');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

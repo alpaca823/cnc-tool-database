@@ -2,6 +2,11 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.16.14
+
+- Added separate admin usernames/passwords with private account creation, editing, password reset and removal in Settings. Both login fields are case-insensitive; usernames are unique regardless of case.
+- Preserved the permanent default login and existing additional-password logins. Editing or deleting an account revokes its sessions. Credentials remain excluded from exports and public data.
+
 ## 1.16.13
 
 - Added newest-first and oldest-first date-added sorting and date labels to the Job Queue. Sorting does not change planned cutting order; move controls are disabled outside the planned view.
