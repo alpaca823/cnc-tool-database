@@ -1,3 +1,7 @@
+# v1.16.15 validation
+
+Passed: all 10 drawing parser cases, including construction layers/entities, isolated/collinear guides, attached dangling branches, unchanged cut area/bounds, original open/curved outlines, complex geometry and malformed-geometry rejection. New construction-line browser checks passed in both editions: visitor upload and job sizing, unchanged attachment bytes, reuse in placement, exact stock cut and mobile fit. Existing job-form, DWG upload/download/offline-preservation and public-placement/admin-undo browser regressions passed in both editions. Build and whitespace checks passed. Beta Testing remains off. Frontend-only change; shared API/storage rules are unchanged.
+
 # v1.16.14 validation
 
 Passed: 34 shared backend cases and 21 credential stress cases. Separate-account checks cover case-insensitive username/password login, uniqueness/reserved names, credential isolation, private lists/exports, legacy/default access, password reset and rename/delete session revocation across fresh requests, malformed saved credentials, cross-tab changes, concurrent shop writes and compare-and-swap conflicts. Both editions passed account-management browser checks, self-edit signout, logout clearing and mobile fit.

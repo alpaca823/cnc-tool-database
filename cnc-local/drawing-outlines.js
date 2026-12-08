@@ -31,13 +31,23 @@ function betaJoinOutlines(chains){
   function vertex(p){const x=Math.floor(p[0]/tolerance),y=Math.floor(p[1]/tolerance);for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(const id of buckets.get((x+dx)+','+(y+dy))||[])if(Math.hypot(nodes[id][0]-p[0],nodes[id][1]-p[1])<=tolerance)return id;const id=nodes.length;nodes.push(p.slice());adj.push([]);const key=x+','+y;if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(id);return id;}
   for(const chain of chains){const ids=chain.points.map(vertex);for(let i=0;i<ids.length-(chain.closed?0:1);i++){const a=ids[i],b=ids[(i+1)%ids.length];if(a===b)continue;const key=Math.min(a,b)+':'+Math.max(a,b);if(edges.has(key))continue;edges.add(key);adj[a].push(b);adj[b].push(a);}}
   for(let i=0;i<nodes.length;i++)adj[i].sort((a,b)=>Math.atan2(nodes[a][1]-nodes[i][1],nodes[a][0]-nodes[i][0])-Math.atan2(nodes[b][1]-nodes[i][1],nodes[b][0]-nodes[i][0]));
+  // Prune dangling branches only when a component contains a junction. A simple
+  // open part contour still closes as before; a closed part keeps its cycle(s).
+  let ignoredConstruction=0;
+  const visited=new Set();
+  for(let start=0;start<nodes.length;start++){
+    if(visited.has(start))continue;const component=[],todo=[start];visited.add(start);
+    while(todo.length){const id=todo.pop();component.push(id);for(const next of adj[id])if(!visited.has(next)){visited.add(next);todo.push(next);}}
+    if(!component.some(id=>adj[id].length>2))continue;
+    const leaves=component.filter(id=>adj[id].length===1);
+    while(leaves.length){const id=leaves.pop();if(adj[id].length!==1)continue;const next=adj[id][0];adj[id]=[];adj[next]=adj[next].filter(n=>n!==id);ignoredConstruction++;if(adj[next].length===1)leaves.push(next);}
+  }
   const seen=new Set(),rings=[],autoClosed=[];let detailed=false;
   for(let start=0;start<nodes.length;start++){
     if(seen.has(start)||!adj[start].length)continue;const component=[],todo=[start];seen.add(start);
     while(todo.length){const id=todo.pop();component.push(id);for(const next of adj[id])if(!seen.has(next)){seen.add(next);todo.push(next);}}
     const branched=component.some(i=>adj[i].length>2),loose=component.filter(i=>adj[i].length===1);
     if(branched){
-      if(loose.length)throw Error('Drawing branches include loose edges. Remove construction lines or close those edges.');
       detailed=true;const traversed=new Set();
       for(const from of component)for(const to of adj[from]){
         if(traversed.has(from+':'+to))continue;let a=from,b=to;const face=[];
@@ -50,16 +60,17 @@ function betaJoinOutlines(chains){
     }else{
       const first=loose[0]??component[0],path=[];let previous=-1,current=first;
       do{path.push(nodes[current]);const next=adj[current].find(i=>i!==previous);if(next===undefined)break;previous=current;current=next;}while(current!==first&&path.length<=component.length);
-      if(path.length<3)throw Error('An isolated line cannot form a cut. Connect it to at least two other edges.');
+      // Disconnected straight guides do not define a cut area. Never invent one.
+      if(path.length<3||path.every(p=>Math.abs((p[0]-path[0][0])*(path[1][1]-path[0][1])-(p[1]-path[0][1])*(path[1][0]-path[0][0]))<=tolerance*Math.hypot(path[1][0]-path[0][0],path[1][1]-path[0][1]))){ignoredConstruction+=Math.max(1,path.length-1);continue;}
       rings.push(betaG().polygon(path));autoClosed.push(loose.length>0);
     }
   }
-  if(!rings.length)throw Error('No closed stock footprint was found.');
+  if(!rings.length)throw Error('No part outline was found. Construction lines alone cannot define a cut.');
   // Internal cut details stay visible, but removing a part consumes its outer footprint.
   const info=rings.map((ring,i)=>({i,area:betaG().area(ring),box:ring.reduce((b,p)=>[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])],[Infinity,Infinity,-Infinity,-Infinity])})).sort((a,b)=>b.area-a.area),kept=[];
   for(const item of info){const nested=kept.some(outer=>outer.area>item.area&&outer.box[0]<=item.box[0]&&outer.box[1]<=item.box[1]&&outer.box[2]>=item.box[2]&&outer.box[3]>=item.box[3]&&!betaG().edgesMeet(rings[outer.i],rings[item.i])&&betaG().inside(rings[item.i][0],rings[outer.i]));if(nested)detailed=true;else{kept.push(item);if(kept.length>100)throw Error('A group can contain up to 100 outer footprints.');}}
   const outlines=kept.map(item=>rings[item.i]);
-  outlines.autoClosed=kept.map(item=>autoClosed[item.i]);outlines.curved=chains.some(c=>c.curved);outlines.details=detailed?chains.map(c=>({points:c.points,closed:c.closed})):[];return outlines;
+  outlines.ignoredConstruction=ignoredConstruction;outlines.autoClosed=kept.map(item=>autoClosed[item.i]);outlines.curved=chains.some(c=>c.curved);outlines.details=detailed?chains.map(c=>({points:c.points,closed:c.closed})):[];return outlines;
 }
 function betaParse(text,extension){
   if(extension==='svg'){
@@ -78,11 +89,17 @@ function betaParse(text,extension){
   const lines=text.replace(/\r/g,'').trim().split('\n').map(s=>s.trim());if(lines.length%2)throw Error('Invalid ASCII DXF.');const pairs=[];for(let i=0;i<lines.length;i+=2)pairs.push([lines[i],lines[i+1]]);
   let section='',entities=[],current=null;
   for(let i=0;i<pairs.length;i++){const [code,value]=pairs[i];if(code==='0'&&value==='SECTION'){section=pairs[i+1]?.[1];continue;}if(code==='0'&&value==='ENDSEC'){section='';continue;}if(section!=='ENTITIES')continue;if(code==='0'){current={type:value,attrs:[]};entities.push(current);}else if(current)current.attrs.push([code,value]);}
-  let inputPointCount=0;
+  let inputPointCount=0,ignoredConstruction=0;
   const heights=[],chains=[],value=(attrs,code,fallback=0)=>Number(attrs.find(p=>p[0]===code)?.[1]??fallback);
   for(let i=0;i<entities.length;i++){
     const {type,attrs}=entities[i];
     if(value(attrs,'67')===1||['VIEWPORT','TEXT','MTEXT','ATTRIB','ATTDEF','DIMENSION','LEADER','MLEADER'].includes(type))continue;
+    const layer=(attrs.find(p=>p[0]==='8')?.[1]||'').toLowerCase().split('|').at(-1).replace(/[_\- ]+/g,' ').trim();
+    if(['XLINE','RAY'].includes(type)||/^(?:construction(?: (?:line|lines|geometry))?|(?:center|centre)(?: ?lines?)?)$/.test(layer)){
+      ignoredConstruction++;
+      if(type==='POLYLINE'){while(entities[i+1]?.type==='VERTEX')i++;if(entities[i+1]?.type==='SEQEND')i++;}
+      continue;
+    }
     const normal=[value(attrs,'210'),value(attrs,'220'),value(attrs,'230',1)];if(normal.some(n=>!Number.isFinite(n))||Math.abs(normal[0])>1e-7||Math.abs(normal[1])>1e-7||Math.abs(normal[2]-1)>1e-7)throw Error('This outline uses a tilted coordinate plane. Export a top-view 2D sketch.');
     if(type==='LINE')heights.push(value(attrs,'30'),value(attrs,'31'));else heights.push(value(attrs,type==='LWPOLYLINE'?'38':'30'));
     if(type==='LINE')chains.push({points:[[value(attrs,'10',NaN),value(attrs,'20',NaN)],[value(attrs,'11',NaN),value(attrs,'21',NaN)]],closed:false});
@@ -95,5 +112,5 @@ function betaParse(text,extension){
       if(value(attrs,'70')&(~129))throw Error('Use 2D polylines.');const p=[];while(entities[i+1]?.type==='VERTEX'){const vertex=entities[++i].attrs;if(vertex.some(([c])=>c==='30'))heights.push(value(vertex,'30')+value(attrs,'30'));p.push({point:[value(vertex,'10',NaN),value(vertex,'20',NaN)],bulge:value(vertex,'42')});}if(entities[i+1]?.type!=='SEQEND')throw Error('Incomplete DXF polyline.');i++;chains.push(betaPolylinePoints(p,!!(value(attrs,'70')&1)));
     }else throw Error('Unsupported drawing entity: '+type+'. Supported sketch edges are lines, arcs, circles and 2D polylines.');
     inputPointCount+=chains.at(-1).points.length;if(inputPointCount>20000||chains.length>10000)throw Error('Simplify the drawing to at most 20,000 vertices and 10,000 entities.');
-  }if(heights.some(z=>!Number.isFinite(z))||Math.max(...heights)-Math.min(...heights)>1e-6)throw Error('The drawing has edges at different heights. Export a single flat sketch.');return betaJoinOutlines(chains);
+  }if(heights.some(z=>!Number.isFinite(z))||Math.max(...heights)-Math.min(...heights)>1e-6)throw Error('The drawing has edges at different heights. Export a single flat sketch.');const outlines=betaJoinOutlines(chains);outlines.ignoredConstruction+=ignoredConstruction;return outlines;
 }

@@ -42,3 +42,15 @@ test('complex outlines support 5,000 vertices and still reject crossings and exc
  const tooMany=Array.from({length:5001},(_,i)=>[10+5*Math.cos(i*2*Math.PI/5001),10+5*Math.sin(i*2*Math.PI/5001)]);assert.throws(()=>p.window.cncStockGeometry.polygon(tooMany),/5,000/);
  assert.throws(()=>p.window.cncStockGeometry.polygon([[0,0],[.01,.01],[0,.008],[.015,0]]),/cross/);
 });
+
+test('construction entities, guide layers and loose lines do not change part bounds or cut area',()=>{
+ const p=parser(),part=[line([0,0],[4,0]),line([4,0],[4,3]),line([4,3],[0,3]),line([0,3],[0,0])];
+ const guides=[line([0,0],[-10,0]),line([-10,0],[-20,0]),line([100,100],[200,200]),line([20,20],[21,20]),line([21,20],[22,20]),['0','XLINE','10','0','20','0','30','100','210','1'],['0','RAY','10','0','20','0'],['0','CIRCLE','8','CONSTRUCTION','10','50','20','50','40','40'],['0','LINE','8','Centerlines','10','NaN','20','0'],['0','POLYLINE','8','construction geometry','70','1'],['0','VERTEX','10','100','20','100'],['0','VERTEX','10','200','20','200'],['0','SEQEND']];
+ const rings=p.betaParse(dxf([...part,...guides]),'dxf');assert.equal(rings.length,1);assert.equal(p.window.cncStockGeometry.area(rings[0]),12);assert.equal(rings.autoClosed[0],false);assert.ok(rings.ignoredConstruction>=8);assert.equal(Math.max(...rings.flat().map(p=>p[0])),4);assert.equal(Math.max(...rings.flat().map(p=>p[1])),3);
+ assert.throws(()=>p.betaParse(dxf(guides.filter(e=>e[1]!=='VERTEX'&&e[1]!=='SEQEND'&&e[1]!=='POLYLINE')),'dxf'),/outline|entities/);
+});
+test('guides preserve curved and open part geometry and do not suppress unsupported cutting entities',()=>{
+ const p=parser(),rings=p.betaParse(dxf([['0','ARC','10','0','20','0','40','2','50','0','51','180'],line([50,50],[100,50])]),'dxf');assert.equal(rings.curved,true);assert.equal(rings.autoClosed[0],true);assert.ok(Math.abs(p.window.cncStockGeometry.area(rings[0])-2*Math.PI)<.002);
+ assert.throws(()=>p.betaParse(dxf([['0','CIRCLE','10','0','20','0','40','2'],['0','SPLINE']]),'dxf'),/Unsupported/);
+ assert.throws(()=>p.betaParse(dxf([['0','XLINE']]),'dxf'),/entities|outline/);
+});

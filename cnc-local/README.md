@@ -35,3 +35,5 @@ Cutting settings include optional **Stepover (%)**: a percentage of the mill dia
 Job Queue → Order supports **Date added: newest first** and **Date added: oldest first**. This changes only the list view, not the planned cutting order or Dashboard queue. Original dates survive edits, backups and undo. Older jobs use their creation report when available; otherwise they show Unknown and sort last. Move controls are available only in an unfiltered Planned cutting order view.
 
 Admins can create, rename, reset or remove separate logins in **Settings → Admin accounts**. Usernames and passwords are case-insensitive. Existing shared-login passwords remain available under Admin passwords. Account credentials are excluded from data exports; shared and offline accounts are independent.
+
+Construction lines are allowed in drawings. XLINE/RAY guides, Construction/Centerline layers, isolated straight guides and dangling branches are excluded from part sizing and cut footprints. Keep a clear part outline; use guide layers for construction shapes that could otherwise look like a part. Original attachments are preserved.

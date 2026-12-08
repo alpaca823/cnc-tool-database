@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.16.15",
+    "notes": [
+      "Drawings can include construction lines; guide lines are excluded from sizing and cut outlines."
+    ]
+  },
+  {
     "version": "1.16.14",
     "notes": [
       "Create separate admin accounts with their own username and password in Settings."

@@ -52,3 +52,12 @@ Copy this format for a new task:
 - Deployment: Supabase API v30 deployed and live checks passed. GitHub Pages [run 47981879782](https://github.com/alpaca823/cnc-tool-database/actions/runs/47981879782) succeeded. Live v1.16.14 matched the exact generated HTML with Admin accounts present and Beta Testing absent.
 - Packages: Public local, GitHub Pages and source archives created for v1.16.14 and contents verified.
 - Remaining: None.
+
+## 2026-12-07 — Accept construction lines in drawings
+- Version: 1.16.15
+- Status: In progress
+- Requested: Allow construction and isolated lines in drawing uploads.
+- Changed: Shared frontend parser now ignores DXF/DWG XLINE/RAY guides, Construction/Centerline layers, disconnected straight guides and dangling branches when deriving actual part outlines. Updated sizing/placement feedback and drawing help; original attachment bytes preserved. Beta Testing stays off.
+- Verification: 10 parser cases passed. New both-edition construction-line browser checks passed (upload, accurate job size, original bytes, drawing reuse, actual stock cut, mobile). Existing job-form, DWG/offline bytes and public placement/undo browser regressions passed in both editions. Build and whitespace checks passed.
+- Deployment: Website publication pending. Shared API unchanged; no server deployment needed.
+- Remaining: Publish/verify website and package.

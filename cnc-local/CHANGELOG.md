@@ -2,6 +2,11 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.16.15
+
+- Drawing uploads accept construction guides: DXF/DWG XLINE/RAY entities, Construction/Centerline layers, isolated straight guides and dangling branches are ignored when deriving the part outline. Original attachments stay intact; actual outlines still require valid geometry.
+- Updated drawing guidance in both supported editions. Beta Testing remains off.
+
 ## 1.16.14
 
 - Added separate admin usernames/passwords with private account creation, editing, password reset and removal in Settings. Both login fields are case-insensitive; usernames are unique regardless of case.
