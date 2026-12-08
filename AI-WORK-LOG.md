@@ -55,9 +55,10 @@ Copy this format for a new task:
 
 ## 2026-12-07 — Accept construction lines in drawings
 - Version: 1.16.15
-- Status: In progress
+- Status: Complete
 - Requested: Allow construction and isolated lines in drawing uploads.
 - Changed: Shared frontend parser now ignores DXF/DWG XLINE/RAY guides, Construction/Centerline layers, disconnected straight guides and dangling branches when deriving actual part outlines. Updated sizing/placement feedback and drawing help; original attachment bytes preserved. Beta Testing stays off.
 - Verification: 10 parser cases passed. New both-edition construction-line browser checks passed (upload, accurate job size, original bytes, drawing reuse, actual stock cut, mobile). Existing job-form, DWG/offline bytes and public placement/undo browser regressions passed in both editions. Build and whitespace checks passed.
-- Deployment: Website publication pending. Shared API unchanged; no server deployment needed.
-- Remaining: Publish/verify website and package.
+- Deployment: GitHub Pages [run 48184194987](https://github.com/alpaca823/cnc-tool-database/actions/runs/48184194987) succeeded. Live v1.16.15 matched the exact generated build; Beta Testing absent. Shared API unchanged; no server deployment needed.
+- Packages: Local, Pages and source v1.16.15 archives created and checked.
+- Remaining: None.
