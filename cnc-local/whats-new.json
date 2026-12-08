@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.16.13",
+    "notes": [
+      "Sort the Job Queue by date added, newest or oldest first."
+    ]
+  },
+  {
     "version": "1.16.12",
     "notes": [
       "Stepover is now entered and displayed only as a percentage of mill diameter."

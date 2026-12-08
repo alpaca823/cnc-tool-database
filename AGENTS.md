@@ -26,6 +26,7 @@ Read this file before editing. Follow the user’s latest instructions.
 - Let visitors manage Job Queue items, record material cuts and report broken mills. Log these actions. Only admins may undo them. Block undo if it would overwrite later edits.
 - Protect mill/material/library/settings/note administration with admin authentication. Keep stock previews public.
 - Require job material (saved material or Other), positive decimal thickness, Added / edited by and Approved by. Keep revision numbers editable; do not auto-increment them.
+- Timestamp new jobs automatically and preserve their original date on edits/undo. Date sorting changes only the view; never invent missing historical dates or change planned order.
 - Derive job length/width from selected CAD bounds, rounded upward to whole inches. Keep part photos separate from CAD geometry and drawing attachments.
 - For job completion, list only that job’s drawings. Visitors must select stock and a drawing when attached. With no drawing, skip only drawing selection. Use CAD placement or confirmed whole-stock consumption as appropriate. Only admins may complete without selections.
 - Save stock changes and job completion atomically, with conflict-safe admin undo.

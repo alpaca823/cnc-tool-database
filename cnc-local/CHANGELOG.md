@@ -2,6 +2,11 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.16.13
+
+- Added newest-first and oldest-first date-added sorting and date labels to the Job Queue. Sorting does not change planned cutting order; move controls are disabled outside the planned view.
+- New jobs receive an immutable creation timestamp. Older job dates are recovered from original creation reports when available; missing dates remain unknown and sort last. Dates survive edits, backups and undo.
+
 ## 1.16.12
 
 - Changed stepover editing, saved cards and public results to percentage-only values greater than 0 and up to 100% of mill diameter. There is no inch-based input option.

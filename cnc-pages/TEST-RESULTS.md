@@ -1,3 +1,7 @@
+# v1.16.13 validation
+
+Passed: 33 backend cases, including automatic immutable job dates, backup/portable preservation, invalid timestamp rejection, reliable create-report recovery, truly unknown legacy dates, delete/undo and admin creation. Both editions passed date sort/filter/completed-job checks, stable planned order and Dashboard order, disabled move controls in sorted views, offline snapshots, public roles and mobile layout. Existing cut-order and public-planning/undo regressions passed. Live API v29 returned consistent valid dates and preserved public-data privacy; verification was read-only with no production jobs created/changed. Build and whitespace checks passed. Beta Testing remains off.
+
 # v1.16.12 validation
 
 Passed: 32 backend cases, including percent bounds, optional/clear behavior, unit-independent percentage storage, older-client protection, backups and safe legacy distance handling with/without known diameter. Both editions passed percentage-only input/display, edit/save/clear, settings-card, offline snapshot and mobile checks. Existing plunge/mist and admin mill-setting regressions passed. Live API v28 rejects percentages above 100 and omits legacy distance fields from public settings; shop data was unchanged. Build and whitespace checks passed. Beta Testing remains off.

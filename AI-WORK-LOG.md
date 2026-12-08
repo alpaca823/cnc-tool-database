@@ -33,3 +33,12 @@ Copy this format for a new task:
 - Verification: 32 backend cases passed, including percentage bounds, backups, older-client protection and metric/legacy conversion. Both-edition stepover browser checks passed; existing plunge/mist and admin mill-setting browser regressions passed.
 - Deployment: API v28 deployed; live percentage validation and legacy-field exclusion verified with shop data unchanged. Manual GitHub Pages [run 47901141897](https://github.com/alpaca823/cnc-tool-database/actions/runs/47901141897) succeeded. Live v1.16.12 matched the exact generated build, with percentage-only stepover controls and Beta Testing off.
 - Remaining: None.
+
+## 2026-12-05 — Job Queue date-added sorting
+- Version: 1.16.13
+- Status: In progress
+- Requested: Sort the Job Queue by date added.
+- Changed: Added immutable job creation timestamps, recovery from original creation reports, date labels and oldest/newest views. Missing dates remain unknown and sort last. Sorted views disable move controls; planned order and Dashboard ordering remain intact. Updated source validation, UI, tests, current instructions and release notes.
+- Verification: 33 backend cases passed. Both-edition date sorting/filter/order/offline/mobile checks passed, plus existing cut-order and public-planning/undo regressions.
+- Deployment: API v29 deployed; live read-only job/date consistency and public-data privacy checks passed. No production jobs were created or changed. Website pending publication.
+- Remaining: Publish/verify website, finalize log and create immutable packages.

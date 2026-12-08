@@ -369,6 +369,10 @@ window.cncStockGeometry = (() => {
       const revisionNumber=record.revisionNumber===undefined?1:optionalInteger(record.revisionNumber,'Revision number',1,1000000);
       if(revisionNumber===undefined)throw new Error('Enter a revision number.');
       const item = {id:record.id,title:record.title.trim(),quantity,revisionNumber,priority:record.priority || 'normal',completed:record.completed === true,version:keepVersions ? record.version : uid()};
+      if(record.createdAt!==undefined&&record.createdAt!==null&&record.createdAt!==''){
+        if(typeof record.createdAt!=='string'||record.createdAt.length>40||!Number.isFinite(Date.parse(record.createdAt))||new Date(record.createdAt).toISOString()!==record.createdAt)throw new Error('Job date added must be a valid ISO timestamp.');
+        item.createdAt=record.createdAt;
+      }
       const drawingIds=record.drawingIds===undefined?[]:record.drawingIds;
       if(!Array.isArray(drawingIds)||drawingIds.length>3||drawingIds.some(id=>typeof id!=='string'||!id||id.length>100)||new Set(drawingIds).size!==drawingIds.length)throw new Error('A cut can have up to 3 unique drawings.');
       item.drawingIds=drawingIds.slice();
@@ -532,7 +536,15 @@ window.cncStockGeometry = (() => {
     const settings = validateSettings(value.settings,true);
     const rawMaterials = value.rawMaterials === undefined ? [] : validateRawMaterials(value.rawMaterials,true);
     const data = {...value,settings,rawMaterials,feedback:validateFeedback(value.feedback===undefined?[]:value.feedback),cutDrawings:validateDrawingFiles(value.cutDrawings===undefined?[]:value.cutDrawings),reports:validateReports(value.reports===undefined?[]:value.reports,true),cuts:validateCuts(value.cuts === undefined ? [] : value.cuts,true),notes:validateNotes(value.notes === undefined ? [] : value.notes,true),materials:materialLibrary(settings,value.materials,true,rawMaterials),mills:millLibrary(settings,value.mills,true)};
-    checkDrawingRefs(data);return data;
+    restoreJobCreationDates(data);checkDrawingRefs(data);return data;
+  }
+  function restoreJobCreationDates(data){
+    const dates=new Map();
+    for(const report of data.reports){if(report.kind!=='plan'||report.plan.action!=='create')continue;
+      for(const row of report.plan.after){const date=row.createdAt||report.time;if(!dates.has(row.id)||Date.parse(date)<Date.parse(dates.get(row.id)))dates.set(row.id,new Date(date).toISOString());}
+    }
+    const fill=row=>{if(!row.createdAt&&dates.has(row.id))row.createdAt=dates.get(row.id);};
+    data.cuts.forEach(fill);for(const report of data.reports)if(report.kind==='plan'){report.plan.before.forEach(fill);report.plan.after.forEach(fill);}
   }
   function validateFeedback(value) {
     if(!Array.isArray(value)||value.length>1000)throw new Error('Feedback inbox must contain at most 1,000 messages.');
@@ -731,7 +743,7 @@ window.cncStockGeometry = (() => {
     const settings = validateSettings(seed.settings,false);
     const rawMaterials = seed.rawMaterials === undefined ? [] : validateRawMaterials(seed.rawMaterials,false);
     const data = {settings,rawMaterials,feedback:validateFeedback(seed.feedback===undefined?[]:seed.feedback),cutDrawings:validateDrawingFiles(seed.cutDrawings===undefined?[]:seed.cutDrawings),reports:validateReports(seed.reports===undefined?[]:seed.reports,false),cuts:validateCuts(seed.cuts === undefined ? [] : seed.cuts,false),notes:validateNotes(seed.notes === undefined ? [] : seed.notes,false),materials:materialLibrary(settings,seed.materials,false,rawMaterials),mills:millLibrary(settings,seed.mills,false)};
-    restoreReportVersions(data,seed.reportVersions);checkDrawingRefs(data);return data;
+    restoreJobCreationDates(data);restoreReportVersions(data,seed.reportVersions);checkDrawingRefs(data);return data;
   }
 
   const ready = (async () => {
@@ -784,7 +796,7 @@ window.cncStockGeometry = (() => {
     reportSaveCut(record,original,meta) {
       const state=readState(),index=original==null?-1:cutIndex(state.cuts,original),before=index<0?[]:[{...state.cuts[index]}];
       const drawingIds=prepareCutDrawings(state,record,index);
-      const item=validateCuts([{...(index>=0?state.cuts[index]:{}),...record,drawingIds,priority:record?.priority===undefined&&index>=0?state.cuts[index].priority:record?.priority,completed:record?.completed===undefined&&index>=0?state.cuts[index].completed:record?.completed,id:index<0?uid():state.cuts[index].id}],false)[0];
+      const item=validateCuts([{...(index>=0?state.cuts[index]:{}),...record,createdAt:index<0?new Date().toISOString():state.cuts[index].createdAt,drawingIds,priority:record?.priority===undefined&&index>=0?state.cuts[index].priority:record?.priority,completed:record?.completed===undefined&&index>=0?state.cuts[index].completed:record?.completed,id:index<0?uid():state.cuts[index].id}],false)[0];
       if(index<0){if(state.cuts.length>=1000)throw new Error('The job queue has reached its 1,000 entry limit.');state.cuts.push(item);}else state.cuts[index]=item;
       appendPlanReport(state,index<0?'create':'edit',(index<0?'Added cut':'Edited cut')+' · '+item.title,before,[item],{},meta);commit(state);return true;
     },
@@ -809,7 +821,7 @@ window.cncStockGeometry = (() => {
       const state = readState(); requireAdmin(token,state);
       const index = original == null ? -1 : cutIndex(state.cuts,original);
       const drawingIds=prepareCutDrawings(state,record,index);
-      const item = validateCuts([{...record,drawingIds,priority:record?.priority === undefined && index >= 0 ? state.cuts[index].priority : record?.priority,completed:record?.completed === undefined && index >= 0 ? state.cuts[index].completed : record?.completed,id:index < 0 ? uid() : state.cuts[index].id}],false)[0];
+      const item = validateCuts([{...record,createdAt:index<0?new Date().toISOString():state.cuts[index].createdAt,drawingIds,priority:record?.priority === undefined && index >= 0 ? state.cuts[index].priority : record?.priority,completed:record?.completed === undefined && index >= 0 ? state.cuts[index].completed : record?.completed,id:index < 0 ? uid() : state.cuts[index].id}],false)[0];
       if (index < 0) {if (state.cuts.length >= 1000) throw new Error('The job queue has reached its 1,000 entry limit.');state.cuts.push(item);} else state.cuts[index] = item;
       commit(state); return true;
     },

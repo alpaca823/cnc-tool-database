@@ -439,16 +439,19 @@
   }
   const wsPriorities = {low:'Low',normal:'Normal',high:'High',urgent:'Urgent'};
   function wsRenderCuts() {
-    const filter=el('cutFilter').value,priorityFirst=el('cutSort').value==='priority',query=el('globalSearch').value.trim(),rank={urgent:0,high:1,normal:2,low:3};
+    const filter=el('cutFilter').value,sortMode=el('cutSort').value,priorityFirst=sortMode==='priority',query=el('globalSearch').value.trim(),rank={urgent:0,high:1,normal:2,low:3};
     const pending=wsCuts.filter(item=>!item.completed);
-    const cuts=wsFiltered(wsCuts,['title','material','notes','length','width','thickness','priority','revisionNumber']).filter(item=>filter==='all'||(filter==='completed')===item.completed).sort((a,b)=>Number(a.completed)-Number(b.completed)||(priorityFirst?rank[a.priority]-rank[b.priority]:0));
+    const cuts=wsFiltered(wsCuts,['title','material','notes','length','width','thickness','priority','revisionNumber']).filter(item=>filter==='all'||(filter==='completed')===item.completed).sort((a,b)=>{
+      if(sortMode==='newest'||sortMode==='oldest'){const first=a.createdAt?Date.parse(a.createdAt):null,second=b.createdAt?Date.parse(b.createdAt):null;if(first===null||second===null)return Number(first===null)-Number(second===null);return sortMode==='newest'?second-first:first-second;}
+      return Number(a.completed)-Number(b.completed)||(priorityFirst?rank[a.priority]-rank[b.priority]:0);
+    });
     el('cutList').replaceChildren();el('cutsEmpty').hidden=cuts.length>0;
     el('cutCount').textContent=pending.length+' to do · '+wsCuts.filter(item=>item.completed).length+' completed';
     cuts.forEach(item=>{
       const position=pending.findIndex(cut=>cut.id===item.id),card=wsNode('article',null,'shop-note');card.dataset.cutId=item.id;
       card.append(wsNode('span',item.completed?'Completed':'To do','badge '+(item.completed?'in':'low')),wsNode('span',wsPriorities[item.priority]||'Normal','badge priority-'+(item.priority||'normal')),wsNode('h3',item.title));
       if(!item.completed)card.append(wsNode('p','Planned order: #'+(position+1),'hint'));
-      card.append(wsNode('p','Revision: '+(item.revisionNumber??1),'hint'));
+      card.append(wsNode('p','Revision: '+(item.revisionNumber??1),'hint'),wsNode('p','Date added: '+(item.createdAt?new Date(item.createdAt).toLocaleString():'Unknown (older job)'),'hint'));
       const size=['length','width','thickness'].map(key=>item[key]||'—').join(' × ');
       if(item.editedBy||item.approvedBy)card.append(wsNode('p','Added/edited by: '+(item.editedBy||'Not recorded')+' · Approved by: '+(item.approvedBy||'Not recorded'),'hint'));
       card.append(wsNode('p','Quantity: '+item.quantity+' · Material: '+(item.material||'Not specified')),wsNode('p','Size: '+size+' inch','hint'));if(item.notes)card.append(wsNode('p',item.notes,'note-body'));
@@ -462,7 +465,7 @@
           const neighbor=pending[position+offset],button=wsButton(text,async()=>{
             await wsPublicCutAction('reportMoveCut',original,{id:neighbor.id,version:neighbor.version});
             const updated=Array.from(el('cutList').children).find(node=>node.dataset.cutId===item.id);const control=updated&&Array.from(updated.querySelectorAll('button')).find(node=>node.textContent===text);if(control&&!control.disabled)control.focus();
-          });button.disabled=!neighbor||priorityFirst||!!query;button.setAttribute('aria-label',text+' '+item.title);actions.append(button);
+          });button.disabled=!neighbor||sortMode!=='planned'||!!query;button.setAttribute('aria-label',text+' '+item.title);actions.append(button);
         }
         if(item.completed)actions.append(wsButton('Reopen',()=>wsPublicCutAction('reportReopenCut',original)));
         actions.append(wsButton('Edit',()=>wsOpenCut(item)),wsButton('Delete',()=>{if(window.confirm('Delete cut “'+item.title+'”?'))wsPublicCutAction('reportDeleteCut',original);},'danger small'));card.append(actions);
