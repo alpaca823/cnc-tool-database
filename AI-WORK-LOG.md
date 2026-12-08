@@ -45,9 +45,10 @@ Copy this format for a new task:
 
 ## 2026-12-07 — Separate admin accounts
 - Version: 1.16.14
-- Status: In progress
+- Status: Complete
 - Requested: Add admins with their own username and password rather than only additional shared-login passwords.
 - Changed: Separate hashed admin account credentials; case-insensitive unique usernames and login; private Settings account creation/edit/reset/removal; cross-request session revocation; preserved default and legacy-password logins. Accounts stay out of public data and exports. Updated both canonical editions, shared handler/transport, instructions and release metadata.
 - Verification: 34 shared backend cases and 21 credential stress cases passed; separate-account browser checks passed in both editions. The broad run passed 42/44 commands; corrected the stale removed-Beta assertion and Notes login-loading race, both corrected tests passed on recheck (all 44 commands covered). Live v30 checks passed for private account-list shape, forged-access denial, case-insensitive default login/logout and unchanged shop data (no production account created).
-- Deployment: Supabase API v30 deployed. Website publication pending.
-- Remaining: Publish/verify website and create release packages.
+- Deployment: Supabase API v30 deployed and live checks passed. GitHub Pages [run 47981879782](https://github.com/alpaca823/cnc-tool-database/actions/runs/47981879782) succeeded. Live v1.16.14 matched the exact generated HTML with Admin accounts present and Beta Testing absent.
+- Packages: Public local, GitHub Pages and source archives created for v1.16.14 and contents verified.
+- Remaining: None.
