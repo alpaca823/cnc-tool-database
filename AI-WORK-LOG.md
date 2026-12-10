@@ -121,8 +121,9 @@ Copy this format for a new task:
 
 ## 2026-12-10 — Form scrolling follow-up
 - Version: 1.17.6
-- Status: In progress
+- Status: Complete
 - Requested: Preserve smooth scrolling when opening forms and their immediate usability.
 - Changed: Focus fields before moving the page. Keep fully visible forms stationary and scroll smoothly to offscreen forms.
-- Verification: The Notes and Job Queue workflow tests passed in both editions, including smooth and reduced-motion paths.
-- Deployment: Pages publication pending. Shared API v36 unchanged.
+- Verification: The Notes and Job Queue workflow tests passed in both editions, including smooth and reduced-motion paths. The drawing-choice check also passed on the final build.
+- Deployment: Pages run 48666412979 succeeded and the live HTML matched the build. Shared API v36 unchanged.
+- Packages: Local, Pages and source archives built and verified.
