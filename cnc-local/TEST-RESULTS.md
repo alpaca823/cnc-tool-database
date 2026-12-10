@@ -1,6 +1,6 @@
 # v1.17.4 validation
 
-All 39 backend cases passed. The shared browser check confirmed one initial snapshot for workspace and feed choices, grouped admin reads, and visibility of changes in another browser. Live API v35 returned 53 bytes for an unchanged revision and 657,226 bytes for the full snapshot in one read-only check. Observed times were 0.551 s and 1.612 s respectively. Both grouped admin routes rejected invalid sessions.
+Broad verification passed 47/47 commands, including all 39 backend cases. The shared browser check confirmed one initial snapshot for workspace and feed choices, grouped admin reads, and visibility of changes in another browser. Live API v35 returned 53 bytes for an unchanged revision and 657,226 bytes for the full snapshot in one read-only check. Observed times were 0.551 s and 1.612 s respectively. Both grouped admin routes rejected invalid sessions.
 
 # v1.17.3 validation
 
