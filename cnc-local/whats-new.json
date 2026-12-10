@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.17.5",
+    "notes": [
+      "Choose whether to start a queued job when downloading its drawing.",
+      "Forms scroll smoothly into view, and mobile drawing controls are easier to tap.",
+      "Download-only actions skip the workspace reload, and drawing decoding is faster."
+    ]
+  },
+  {
     "version": "1.17.4",
     "notes": [
       "Tab changes and search redraw only the open page.",

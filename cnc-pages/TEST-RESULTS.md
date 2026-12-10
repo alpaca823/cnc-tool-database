@@ -1,3 +1,7 @@
+# v1.17.5 validation
+
+Both editions passed the queued drawing prompt check for Cancel, Download only and Download and start at 390 px. Backend checks covered unchanged status and revision with a recorded count. Live API v36 confirmed preflight caching and safe rejection of invalid downloads. A synthetic 4 MiB decode took a median 62 ms versus 1,361 ms across five runs.
+
 # v1.17.4 validation
 
 Broad verification passed 47/47 commands, including all 39 backend cases. The shared browser check confirmed one initial snapshot for workspace and feed choices, grouped admin reads, and visibility of changes in another browser. Live API v35 returned 53 bytes for an unchanged revision and 657,226 bytes for the full snapshot in one read-only check. Observed times were 0.551 s and 1.612 s respectively. Both grouped admin routes rejected invalid sessions.

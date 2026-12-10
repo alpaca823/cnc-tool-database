@@ -752,11 +752,12 @@
   ready.catch(() => {});
 
   const api = {
-    downloadCutDrawing(jobId,drawingId){
+    downloadCutDrawing(jobId,drawingId,startJob=true){
+      if(typeof startJob!=='boolean')throw new Error('Choose whether to start the job.');
       const state=readState(),job=state.cuts.find(row=>row.id===jobId);
       if(!job||!job.drawingIds.includes(drawingId))throw new Error('Drawing is not attached to this job.');
       const file=state.cutDrawings.find(row=>row.id===drawingId);if(!file)throw new Error('Drawing not found.');
-      if(!job.completed&&!job.inProcess){const before={...job};job.inProcess=true;job.version=uid();appendPlanReport(state,'edit','Started by drawing download · '+job.title,[before],[job],{},{details:'Successful drawing Download request. No stock changes.'});commit(state);}
+      if(startJob&&!job.completed&&!job.inProcess){const before={...job};job.inProcess=true;job.version=uid();appendPlanReport(state,'edit','Started by drawing download · '+job.title,[before],[job],{},{details:'Successful drawing Download request. No stock changes.'});commit(state);}
       return file;
     },
     getCutDrawings() {

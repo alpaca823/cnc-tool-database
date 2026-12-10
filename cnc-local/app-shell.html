@@ -122,7 +122,7 @@
         <button class="full" type="submit">Sign in</button>
       </fieldset></form>
       <p id="loginStatus" class="status" role="status" aria-live="polite"></p>
-    </section><button id="closeLogin" class="secondary small close-login" type="button">Cancel login</button></section><dialog id="feedbackDialog" class="report-dialog" aria-labelledby="feedbackTitle"><h2 id="feedbackTitle">Send feedback</h2><p class="hint">Suggest an improvement or report a problem. Your message is visible only to admins.</p><form id="feedbackForm"><fieldset id="feedbackFields"><label for="feedbackName">Name (optional)</label><input id="feedbackName" maxlength="80" autocomplete="name"><label for="feedbackMessage">Feedback</label><textarea id="feedbackMessage" required maxlength="2000" rows="5"></textarea><div class="actions"><button type="submit">Submit feedback</button><button id="closeFeedback" type="button" class="secondary">Close</button></div><p id="feedbackStatus" class="status" role="status" aria-live="polite"></p></fieldset></form></dialog><dialog id="drawingExampleDialog" class="report-dialog" aria-labelledby="drawingExampleTitle"><div class="toolbar"><h2 id="drawingExampleTitle">Example clean drawing</h2><button id="closeDrawingExample" type="button" class="secondary">Close</button></div><img src="__DRAWING_EXAMPLE__" alt="One clean top view of a plate with holes and a slot, without dimensions, labels, border or title block." style="display:block;max-width:100%;max-height:65vh;object-fit:contain"><p class="hint">Illustration only. Your CAD file must contain one view of the actual part at 1:1 scale, with the correct drawing units.</p></dialog><dialog id="drawingPreviewDialog" class="report-dialog" aria-labelledby="drawingPreviewTitle"><div class="toolbar"><h2 id="drawingPreviewTitle">Drawing preview</h2><button id="closeDrawingPreview" class="secondary" type="button">Close preview</button></div><img id="drawingPreviewImage" alt=""></dialog><dialog id="brokenMillDialog" class="report-dialog" aria-labelledby="brokenMillTitle"><h2 id="brokenMillTitle">Report broken mill</h2><p id="brokenMillSubject"></p><p class="hint">Removes one mill from the available quantity. An admin can undo this report in Settings.</p><form id="brokenMillForm"><fieldset id="brokenMillFields"><label for="brokenReporter">Reported by (optional)</label><input id="brokenReporter" maxlength="80"><label for="brokenDetails">Details (optional)</label><textarea id="brokenDetails" maxlength="500" rows="3"></textarea><div class="actions"><button type="submit">Report broken</button><button id="cancelBrokenMill" class="secondary" type="button">Cancel</button></div><p id="brokenMillStatus" class="status" role="status"></p></fieldset></form></dialog><script id="cncEmbeddedData" type="application/json">{"format":"cnc-local-portable","schemaVersion":1,"settings":[]}</script><script>/* DWG_RUNTIME */
+    </section><button id="closeLogin" class="secondary small close-login" type="button">Cancel login</button></section><dialog id="feedbackDialog" class="report-dialog" aria-labelledby="feedbackTitle"><h2 id="feedbackTitle">Send feedback</h2><p class="hint">Suggest an improvement or report a problem. Your message is visible only to admins.</p><form id="feedbackForm"><fieldset id="feedbackFields"><label for="feedbackName">Name (optional)</label><input id="feedbackName" maxlength="80" autocomplete="name"><label for="feedbackMessage">Feedback</label><textarea id="feedbackMessage" required maxlength="2000" rows="5"></textarea><div class="actions"><button type="submit">Submit feedback</button><button id="closeFeedback" type="button" class="secondary">Close</button></div><p id="feedbackStatus" class="status" role="status" aria-live="polite"></p></fieldset></form></dialog><dialog id="drawingExampleDialog" class="report-dialog" aria-labelledby="drawingExampleTitle"><div class="toolbar"><h2 id="drawingExampleTitle">Example clean drawing</h2><button id="closeDrawingExample" type="button" class="secondary">Close</button></div><img src="__DRAWING_EXAMPLE__" alt="One clean top view of a plate with holes and a slot, without dimensions, labels, border or title block." style="display:block;max-width:100%;max-height:65vh;object-fit:contain"><p class="hint">Illustration only. Your CAD file must contain one view of the actual part at 1:1 scale, with the correct drawing units.</p></dialog><dialog id="drawingDownloadChoice" class="report-dialog download-choice" aria-labelledby="drawingDownloadHeading" aria-describedby="drawingDownloadMessage"><form method="dialog"><h2 id="drawingDownloadHeading">Start this job?</h2><p id="drawingDownloadMessage"></p><div class="actions download-choice-actions"><button id="downloadStartJob" value="start" type="submit">Download and start job</button><button id="downloadKeepStatus" class="secondary" value="keep" type="submit">Download only</button><button id="cancelDrawingDownload" class="secondary" value="cancel" type="submit" autofocus>Cancel</button></div></form></dialog><dialog id="drawingPreviewDialog" class="report-dialog" aria-labelledby="drawingPreviewTitle"><div class="toolbar"><h2 id="drawingPreviewTitle">Drawing preview</h2><button id="closeDrawingPreview" class="secondary" type="button">Close preview</button></div><img id="drawingPreviewImage" alt=""></dialog><dialog id="brokenMillDialog" class="report-dialog" aria-labelledby="brokenMillTitle"><h2 id="brokenMillTitle">Report broken mill</h2><p id="brokenMillSubject"></p><p class="hint">Removes one mill from the available quantity. An admin can undo this report in Settings.</p><form id="brokenMillForm"><fieldset id="brokenMillFields"><label for="brokenReporter">Reported by (optional)</label><input id="brokenReporter" maxlength="80"><label for="brokenDetails">Details (optional)</label><textarea id="brokenDetails" maxlength="500" rows="3"></textarea><div class="actions"><button type="submit">Report broken</button><button id="cancelBrokenMill" class="secondary" type="button">Cancel</button></div><p id="brokenMillStatus" class="status" role="status"></p></fieldset></form></dialog><script id="cncEmbeddedData" type="application/json">{"format":"cnc-local-portable","schemaVersion":1,"settings":[]}</script><script>/* DWG_RUNTIME */
 /* STOCK_GEOMETRY */</script><script>
 /* LOCAL_CORE */
 </script><script>
@@ -274,7 +274,7 @@
       el('stepover').textContent = data.stepoverPercent == null ? 'Not specified' : formatValue(data.stepoverPercent) + '%';
       el('coolantMist').textContent = typeof data.coolantMist === 'boolean' ? (data.coolantMist ? 'Enabled' : 'Disabled') : 'Not specified';
       showResultImages(data);
-      el('notes').textContent = data.notes; el('result').hidden = false;
+      el('notes').textContent = data.notes; el('result').hidden = false; wsRevealSection('result');
     } catch (error) {if (request === revision) el('status').textContent = message(error);}
     finally {if (request === revision) el('show').disabled = !el('material').value;}
   });
@@ -365,7 +365,7 @@
         el('editCoolantMist').indeterminate = typeof item.coolantMist !== 'boolean'; updateCoolantMistHelp();
         imageValues.toolImage = item.toolImage || ''; refreshImageEditor(); updateSelectedMaterial();
         el('editorTitle').textContent = 'Edit setting'; el('saveSetting').textContent = 'Save changes'; el('cancelEdit').textContent = 'Cancel edit'; el('adminStatus').textContent = '';
-        el('editMill').focus();
+        wsRevealSection('settingForm','editMill');
       });
       const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'danger small'; remove.textContent = 'Delete';
       remove.addEventListener('click', () => deleteSetting(item));
@@ -398,7 +398,7 @@
         materialOriginal = {name:item.name,version:item.version}; materialPhoto = item.materialImage || '';
         el('materialName').value = item.name; refreshMaterialImageEditor();
         el('materialEditorTitle').textContent = 'Edit material'; el('saveMaterial').textContent = 'Save material changes'; el('cancelMaterialEdit').textContent = 'Cancel edit';
-        el('adminStatus').textContent = ''; el('materialName').focus();
+        el('adminStatus').textContent = ''; wsRevealSection('materialManagement','materialName');
       });
       const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'danger small'; remove.textContent = 'Delete';
       remove.addEventListener('click', () => deleteMaterial(item));
@@ -502,7 +502,7 @@
           el('newPassword').required = false; el('confirmPassword').required = false;
           el('passwordEditorTitle').textContent = 'Edit admin password'; el('savePassword').textContent = 'Save password changes'; el('cancelPasswordEdit').textContent = 'Cancel edit';
           el('passwordFormHelp').textContent = 'Leave both password fields blank to keep the current password. Saving signs out sessions using this password; admin / Feds201 remains available.';
-          el('passwordLabel').focus();
+          wsRevealSection('addPasswordForm','passwordLabel');
         });
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'danger small'; remove.textContent = 'Remove';
         remove.addEventListener('click', () => removePassword(item));
@@ -573,7 +573,7 @@
           el('accountPassword').required = false; el('accountConfirm').required = false;
           el('accountEditorTitle').textContent = 'Edit admin account'; el('saveAccount').textContent = 'Save account changes'; el('cancelAccountEdit').textContent = 'Cancel edit';
           el('accountFormHelp').textContent = 'Leave both password fields blank to keep the password. Saving signs this account out; the default account remains available.';
-          el('accountUsername').focus();
+          wsRevealSection('addAccountForm','accountUsername');
         });
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'danger small'; remove.textContent = 'Remove';
         remove.addEventListener('click', () => removeAccount(item));

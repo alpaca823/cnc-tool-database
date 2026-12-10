@@ -2,6 +2,12 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.5
+
+- Ask before starting a queued job from its drawing. Download only keeps the status and still records the private count.
+- Smooth-scroll to forms and opened details with reduced-motion support. Stack download choices and improve touch targets on phones.
+- Skip workspace reloads on download-only actions, decode drawing bytes more efficiently, load thumbnails lazily and cache browser API preflights.
+
 ## 1.17.4
 
 - Reduced navigation and search redraws to the active page. Shared workspace refreshes check a database revision before reloading unchanged data and no longer hold up later saves. Admin panel reads are batched and keep their existing access checks.

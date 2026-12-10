@@ -36,6 +36,16 @@
     const query = el('globalSearch').value.trim().toLowerCase();
     return query ? items.filter(item => fields.some(field => String(item[field] == null ? '' : item[field]).toLowerCase().includes(query))) : items;
   }
+  function wsRevealSection(id,focusId) {
+    const section=el(id);
+    if(!section)return;
+    requestAnimationFrame(()=>{
+      if(!section.getClientRects().length)return;
+      section.classList.add('scroll-destination');
+      if(focusId&&!matchMedia('(pointer: coarse)').matches)el(focusId)?.focus({preventScroll:true});
+      section.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+    });
+  }
   function wsGo(page) {
     if (page === 'raw-materials') page = 'materials';
     if (!wsPages[page]) return;
@@ -142,7 +152,7 @@
     stock.slice(0,8).forEach(item => {
       const row = wsNode('div',null,'stock-attention'); row.append(wsNode('span',(item.name || 'Mill ' + item.number) + ' · ' + item.quantity + ' on hand'),wsStock(item));
       if (item.purchaseUrl) row.append(wsPurchaseLink(item));
-      row.append(wsButton('View',() => {wsGo('inventory'); if (token) wsSelectInventory(item.number);})); el('dashboardStock').append(row);
+      row.append(wsButton('View',() => {wsGo('inventory'); if (token) wsSelectInventory(item.number,true);})); el('dashboardStock').append(row);
     });
     materialStock.slice(0,8).forEach(item=>{const row=wsNode('div',null,'stock-attention');row.dataset.materialStockId=item.id;row.append(wsNode('span','Material: '+item.material+' · '+item.length+' × '+item.width+' inch · '+item.quantity+' pieces'),wsMaterialStockBadge(item),wsButton('View material',()=>{wsSelectedMaterialName=item.material;wsGo('materials');}));el('dashboardStock').append(row);});
     wsRenderDashboardCuts();
@@ -160,9 +170,9 @@
       row.addEventListener('click',event=>{if(event.target.closest('button,a,input,select,textarea'))return;wsSelectedMill=item.number;wsRenderMills();});
       const name = wsNode('td');
       const identity = wsNode('div',null,'tool-identity');
-      if (item.toolImage) {const image = wsNode('img'); image.src = item.toolImage; image.alt = ''; image.className = 'tool-thumb'; identity.append(image);}
+      if (item.toolImage) {const image = wsNode('img'); image.loading='lazy'; image.decoding='async'; image.src = item.toolImage; image.alt = ''; image.className = 'tool-thumb'; identity.append(image);}
       else {const placeholder = wsNode('span',null,'tool-placeholder'); const icon = document.querySelector('.nav-button[data-page="mills"] svg'); if (icon) placeholder.append(icon.cloneNode(true)); identity.append(placeholder);}
-      const title = wsNode('div'); title.append(wsButton(item.name || 'Mill ' + item.number,() => {wsSelectedMill = item.number; wsRenderMills();},'table-link'),wsNode('small',item.number,'hint'));
+      const title = wsNode('div'); title.append(wsButton(item.name || 'Mill ' + item.number,() => {wsSelectedMill = item.number; wsRenderMills(); if(matchMedia('(max-width: 900px)').matches)wsRevealSection('millDetails');},'table-link'),wsNode('small',item.number,'hint'));
       identity.append(title); name.append(identity); row.append(name,wsNode('td',item.type || '—'),wsNode('td',item.diameter ? item.diameter + ' inch' : '—'),wsNode('td',item.flutes || '—'));
       const stock = wsNode('td'); stock.append(wsStock(item)); row.append(stock,wsNode('td',item.quantity == null ? '—' : item.quantity));
       const actions = wsNode('td');
@@ -197,7 +207,7 @@
       const row = wsNode('tr'); const name = wsNode('td'); name.append(wsNode('strong',item.name || 'Mill ' + item.number),wsNode('small',item.number,'hint'));
       row.append(name,wsNode('td',item.quantity == null ? 'Not counted' : item.quantity),wsNode('td',item.reorderLevel == null ? '—' : item.reorderLevel));
       const stock = wsNode('td'); stock.append(wsStock(item)); row.append(stock);
-      const actions = wsNode('td'); if (item.purchaseUrl && ['low','out'].includes(item.stockStatus)) actions.append(wsPurchaseLink(item)); if(item.quantity>0)actions.append(wsButton('Report broken',()=>wsOpenBroken(item))); if (token) actions.append(wsButton('Update stock',() => wsSelectInventory(item.number))); row.append(actions); el('inventoryListBody').append(row);
+      const actions = wsNode('td'); if (item.purchaseUrl && ['low','out'].includes(item.stockStatus)) actions.append(wsPurchaseLink(item)); if(item.quantity>0)actions.append(wsButton('Report broken',()=>wsOpenBroken(item))); if (token) actions.append(wsButton('Update stock',() => wsSelectInventory(item.number,true))); row.append(actions); el('inventoryListBody').append(row);
     });
   }
   function wsRenderInventoryMaterials() {
@@ -210,7 +220,7 @@
       row.append(name,wsNode('td',item.length+' × '+item.width+(item.cutouts?.length?' · shaped remnant (bounds)':'')),wsNode('td',item.thickness||'Not specified'),wsNode('td',String(item.quantity)));
       const status=wsNode('td');status.append(wsMaterialStockBadge(item));if(item.reorderLevel!==undefined)status.append(wsNode('p','Alert at: '+item.reorderLevel,'hint'));row.append(status);
       const actions=wsNode('td');if(item.quantity>0)actions.append(wsButton(item.cutouts?.length?'Use whole piece':'Record cut',()=>wsOpenSheetCut(item)));
-      if(item.quantity>0)actions.append(wsButton('Place drawing',()=>{betaStockId=item.id;wsGo('placement');}));
+      if(item.quantity>0)actions.append(wsButton('Place drawing',()=>{betaStockId=item.id;wsGo('placement');wsRevealSection('placementPage');}));
       actions.append(wsButton('View material',()=>{wsSelectedMaterialName=item.material;wsGo('materials');}));
       if(token)actions.append(wsButton('Edit stock',()=>wsOpenRawMaterial(item)));row.append(actions);el('inventoryMaterialBody').append(row);
     });
@@ -226,9 +236,9 @@
       const rows = wsRawMaterials.filter(row => row.material === item.name), sheets = rows.reduce((sum,row) => sum + row.quantity,0);
       const card = wsNode('button',null,'material-choice'); card.type = 'button'; card.dataset.material = item.name;
       card.classList.toggle('selected',item.name === wsSelectedMaterialName); card.setAttribute('aria-pressed',String(item.name === wsSelectedMaterialName));
-      if (item.materialImage) {const image = wsNode('img'); image.src = item.materialImage; image.alt = ''; card.append(image);}
+      if (item.materialImage) {const image = wsNode('img'); image.loading='lazy'; image.decoding='async'; image.src = item.materialImage; image.alt = ''; card.append(image);}
       card.append(wsNode('h3',item.name),wsNode('p',rows.length ? sheets + ' sheets recorded · ' + rows.length + (rows.length === 1 ? ' entry' : ' entries') : 'No sheet inventory recorded'));
-      card.addEventListener('click',() => {wsSelectedMaterialName = item.name; wsRawOriginal = null; wsRawEditorOpen = false; el('rawMaterialEditor').hidden = true; wsRenderMaterials(); wsRenderRawMaterials();});
+      card.addEventListener('click',() => {wsSelectedMaterialName = item.name; wsRawOriginal = null; wsRawEditorOpen = false; el('rawMaterialEditor').hidden = true; wsRenderMaterials(); wsRenderRawMaterials(); if(matchMedia('(max-width: 900px)').matches)wsRevealSection('materialDetailTitle');});
       el('publicMaterialList').append(card);
     });
     const selected = wsMaterials.find(item => item.name === wsSelectedMaterialName);
@@ -282,7 +292,7 @@
       const fields = {number:'millNumber',name:'millName',type:'millType',diameter:'millDiameter',flutes:'millFlutes',coating:'millCoating',purchaseUrl:'millPurchaseUrl',notes:'millNotes'};
       Object.entries(fields).forEach(([key,id]) => el(id).value = item && item[key] != null ? item[key] : '');
       wsMillPhoto = item && item.toolImage ? item.toolImage : ''; wsMillPhotoDirty = false; wsShowMillPhoto();
-      el('millEditorTitle').textContent = item ? 'Edit mill' : 'Add mill'; el('millNumber').focus();
+      el('millEditorTitle').textContent = item ? 'Edit mill' : 'Add mill'; wsRevealSection('millEditor','millNumber');
     });
   }
   async function wsDeleteMill(item) {
@@ -292,11 +302,11 @@
     try {await rpc('adminDeleteMill',active,{number:item.number,version:item.version}); if (token !== active) return; await fetchSettings(active); el('adminStatus').textContent = 'Mill deleted.';}
     catch (error) {if (token === active) adminError(error);} finally {if (token === active) setBusy(false);}
   }
-  function wsSelectInventory(number) {
+  function wsSelectInventory(number,reveal=false) {
     const item = wsMills.find(mill => mill.number === number); if (!item) {wsInventoryOriginal = null; el('inventoryQuantity').value = ''; el('inventoryReorderLevel').value = ''; return;}
     el('inventoryMill').value = number; wsInventoryOriginal = {number:item.number,version:item.version,location:item.location || ''};
     el('inventoryQuantity').value = item.quantity == null ? '' : item.quantity; el('inventoryReorderLevel').value = item.reorderLevel == null ? '' : item.reorderLevel;
-    el('inventoryStatus').textContent = ''; if (wsPage === 'inventory') el('inventoryQuantity').focus();
+    el('inventoryStatus').textContent = ''; if (reveal&&wsPage === 'inventory') wsRevealSection('inventoryEditor','inventoryQuantity');
   }
   function wsApplyTheme() {
     const resolved = wsTheme === 'system' ? (wsThemeMedia.matches ? 'dark' : 'light') : wsTheme;
@@ -378,7 +388,7 @@
       row.append(material,wsNode('td',item.length + ' × ' + item.width+(item.cutouts?.length?' · shaped remnant (bounds)':'')),wsNode('td',item.thickness || 'Not specified'),quantity,wsNode('td',item.location || '—'),noteCell);
       const actions = wsNode('td');
       if(item.quantity>0)actions.append(wsButton(item.cutouts?.length?'Use whole piece':'Record cut',()=>wsOpenSheetCut(item)));
-      if(item.quantity>0)actions.append(wsButton('Place drawing',()=>{betaStockId=item.id;wsGo('placement');}));
+      if(item.quantity>0)actions.append(wsButton('Place drawing',()=>{betaStockId=item.id;wsGo('placement');wsRevealSection('placementPage');}));
       if (token) {
         const group = wsNode('div',null,'actions'); group.append(wsButton('Edit',() => wsOpenRawMaterial(item)),wsButton('Delete',() => wsDeleteRawMaterial(item),'danger small')); actions.append(group);
       }
@@ -394,7 +404,7 @@
       Object.entries(fields).forEach(([key,id]) => el(id).value = item && item[key] != null ? item[key] : '');
       if (!item) el('rawMaterialMaterial').value = wsSelectedMaterialName;
       el('rawMaterialEditorTitle').textContent = item ? 'Edit sheet entry' : 'Add sheet entry'; el('rawMaterialStatus').textContent = '';
-      el('rawMaterialMaterial').focus();
+      wsRevealSection('rawMaterialEditor','rawMaterialMaterial');
     });
   }
   async function wsDeleteRawMaterial(item) {
@@ -407,12 +417,12 @@
     } catch (error) {if (token === active) adminError(error);} finally {if (token === active) setBusy(false);}
   }
   function wsInitRawMaterials() {
-    el('manageMaterials').addEventListener('click',() => {if (!token || adminBusy) return; resetMaterialEditor(); el('materialManagement').open = true; el('materialName').focus();});
+    el('manageMaterials').addEventListener('click',() => {if (!token || adminBusy) return; resetMaterialEditor(); el('materialManagement').open = true; wsRevealSection('materialManagement','materialName');});
     el('editSelectedMaterial').addEventListener('click',() => {
       if (!token || adminBusy) return;
       const item = materialCatalog.find(material => material.name === wsSelectedMaterialName); if (!item) return;
       el('materialManagement').open = true; materialOriginal = {name:item.name,version:item.version}; materialPhoto = item.materialImage || '';
-      el('materialName').value = item.name; refreshMaterialImageEditor(); el('materialEditorTitle').textContent = 'Edit material'; el('saveMaterial').textContent = 'Save material changes'; el('cancelMaterialEdit').textContent = 'Cancel edit'; el('materialName').focus();
+      el('materialName').value = item.name; refreshMaterialImageEditor(); el('materialEditorTitle').textContent = 'Edit material'; el('saveMaterial').textContent = 'Save material changes'; el('cancelMaterialEdit').textContent = 'Cancel edit'; wsRevealSection('materialManagement','materialName');
     });
     el('addRawMaterial').addEventListener('click',() => wsOpenRawMaterial(null));
     el('cancelRawMaterialEdit').addEventListener('click',() => {if (!adminBusy) {wsRawOriginal = null; wsRawEditorOpen = false; el('rawMaterialEditor').hidden = true;}});
@@ -447,7 +457,7 @@
     if (!token || adminBusy) return;
     wsNoteOriginal = item ? {id:item.id,version:item.version} : null;
     el('noteTitle').value = item?.title || ''; el('noteBody').value = item?.body || '';
-    el('noteEditorTitle').textContent = item ? 'Edit note' : 'Add note'; el('noteStatus').textContent = '';el('noteEditor').hidden = false;el('noteTitle').focus();
+    el('noteEditorTitle').textContent = item ? 'Edit note' : 'Add note'; el('noteStatus').textContent = '';el('noteEditor').hidden = false;wsRevealSection('noteEditor','noteTitle');
   }
   function wsInitNotes() {
     el('addNote').addEventListener('click',()=>wsOpenNote(null));
@@ -512,11 +522,11 @@
     jobPartImage=item?.partImage||'';el('jobPartImageUpload').value='';el('jobPartImageStatus').textContent='';jobShowPartImage();
     wsDrawingIds=(item?.drawingIds||[]).slice();wsNewDrawingFiles=[];el('cutDrawingUpload').value='';el('cutDrawingStatus').textContent='';
     el('planReporter').value='';el('jobApprovedBy').value=item?.approvedBy||'';el('jobDrawingUnits').value=item?.drawingUnits||'inch';wsJobSizingName=item?.sizingDrawingName||'';jobSize=null;wsRenderDrawingEditor();
-    el('cutEditorTitle').textContent=item?'Edit cut':'Add cut';el('cutStatus').textContent='';el('cutEditor').hidden=false;requestAnimationFrame(()=>{el('cutEditor').scrollIntoView({behavior:'smooth',block:'start'});el('cutTitle').focus({preventScroll:true});});
+    el('cutEditorTitle').textContent=item?'Edit cut':'Add cut';el('cutStatus').textContent='';el('cutEditor').hidden=false;wsRevealSection('cutEditor','cutTitle');
   }
   function wsOpenSheetCut(item) {
     if(adminBusy)return;if(wsPage!=='materials'){wsSelectedMaterialName=item.material;wsGo('materials');}wsRawEditorOpen=false;el('rawMaterialEditor').hidden=true;wsSheetCutOriginal={id:item.id,version:item.version};el('sheetCutForm').reset();el('keepRemainder').disabled=!!item.cutouts?.length;if(item.cutouts?.length)el('keepRemainder').checked=false;el('sheetCutStatus').textContent='';el('sheetCutEditor').hidden=false;wsToggleRemainder();
-    el('sheetCutSource').textContent=item.material+' · '+item.length+' × '+item.width+' inch · '+item.quantity+' pieces available';el('remainderLength').focus();
+    el('sheetCutSource').textContent=item.material+' · '+item.length+' × '+item.width+' inch · '+item.quantity+' pieces available';wsRevealSection('sheetCutEditor','remainderLength');
   }
   function wsToggleRemainder() {
     const keep=el('keepRemainder').checked;el('remainderFields').hidden=!keep;
@@ -615,15 +625,45 @@
   const wsDrawingTypes={pdf:'application/pdf',svg:'image/svg+xml',dxf:'application/dxf',dwg:'image/vnd.dwg',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp'};
   function wsAppendDrawings(target,item) {
     if(!item.drawingIds?.length)return;const list=wsNode('div',null,'drawing-list');list.append(wsNode('p','Drawings ('+item.drawingIds.length+')','hint'));
-    for(const id of item.drawingIds){const file=wsDrawingFiles.find(row=>row.id===id);if(!file)continue;const row=wsNode('div',null,'drawing-file');row.append(wsNode('span',file.name),wsButton('Download',async event=>{const button=event?.currentTarget;try{if(button)button.disabled=true;await wsOpenDrawing(id,false,item.id);}finally{if(button)button.disabled=false;}}));row.lastChild.setAttribute('aria-label','Download '+file.name);
+    for(const id of item.drawingIds){const file=wsDrawingFiles.find(row=>row.id===id);if(!file)continue;const row=wsNode('div',null,'drawing-file');row.append(wsNode('span',file.name),wsButton('Download',async event=>{const button=event?.currentTarget;try{if(button)button.disabled=true;await wsRequestDrawingDownload(item,file);}finally{if(button)button.disabled=false;}}));row.lastChild.setAttribute('aria-label','Download '+file.name);
       if(['image/png','image/jpeg','image/webp'].includes(file.type)){const preview=wsButton('Preview',()=>wsOpenDrawing(id,true));preview.setAttribute('aria-label','Preview '+file.name);row.append(preview);}list.append(row);
     }target.append(list);
   }
-  async function wsOpenDrawing(id,preview,jobId) {
-    try {const file=await (preview?rpc('getCutDrawing',id):rpc('downloadCutDrawing',jobId,id)),bytes=Uint8Array.from(atob(file.data),char=>char.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:file.type}));
+  function wsDrawingBytes(base64) {
+    if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(base64);
+    const binary=atob(base64),bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    return bytes;
+  }
+  async function wsRequestDrawingDownload(job,file) {
+    const current=wsCuts.find(item=>item.id===job.id)||job;
+    let startJob=false;
+    if(!current.completed&&!current.inProcess){
+      const dialog=el('drawingDownloadChoice');
+      if(dialog.open)return;
+      el('drawingDownloadMessage').textContent='Move “'+current.title+'” to In process when downloading '+file.name+'?';
+      dialog.returnValue='cancel';
+      const choice=await new Promise(resolve=>{
+        dialog.addEventListener('close',()=>resolve(dialog.returnValue),{once:true});
+        dialog.showModal();
+      });
+      if(choice!=='start'&&choice!=='keep')return;
+      startJob=choice==='start';
+    }
+    await wsOpenDrawing(file.id,false,job.id,startJob);
+  }
+  async function wsOpenDrawing(id,preview,jobId,startJob=false) {
+    try {
+      const file=await (preview?rpc('getCutDrawing',id):rpc('downloadCutDrawing',jobId,id,startJob));
+      const url=URL.createObjectURL(new Blob([wsDrawingBytes(file.data)],{type:file.type}));
       if(preview&&['image/png','image/jpeg','image/webp'].includes(file.type)){
-        if(wsPreviewUrl)URL.revokeObjectURL(wsPreviewUrl);wsPreviewUrl=url;el('drawingPreviewImage').src=url;el('drawingPreviewImage').alt=file.name;el('drawingPreviewTitle').textContent=file.name;el('drawingPreviewDialog').showModal();
-      }else {const link=wsNode('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);if(jobId)await refreshWorkspaceData();}
+        if(wsPreviewUrl)URL.revokeObjectURL(wsPreviewUrl);
+        wsPreviewUrl=url;el('drawingPreviewImage').src=url;el('drawingPreviewImage').alt=file.name;el('drawingPreviewTitle').textContent=file.name;el('drawingPreviewDialog').showModal();
+      }else {
+        const link=wsNode('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        if(startJob)await refreshWorkspaceData();
+        else if(token&&wsPage==='cuts')await refreshDrawingDownloads();
+      }
     }catch(error){el('adminStatus').textContent=message(error);}
   }
   function wsRenderDrawingEditor() {

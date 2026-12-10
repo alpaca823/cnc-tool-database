@@ -33,8 +33,9 @@
   visitorStats(){return ready.then(()=>invoke('getVisitorStats',[]));},
   async call(name,...args){
    await ready;
+   if(name==='getCutDrawing'){await queue;return invoke(name,args);}
    const value=await enqueue(name,args);
-   if(name==='downloadCutDrawing'||name.startsWith('report')||name==='submitFeedback'||name.startsWith('admin')&&!['adminLogin','adminLogout','adminListSettings','adminListMaterials','adminListAccounts','adminListPasswords','adminListReports','adminListFeedback','adminListDrawingDownloads','adminGetSettingsPanel','adminGetWorkspacePanels','adminExportBackup','adminPortableData'].includes(name)){
+   if((name==='downloadCutDrawing'&&args[2]!==false)||name.startsWith('report')||name==='submitFeedback'||name.startsWith('admin')&&!['adminLogin','adminLogout','adminListSettings','adminListMaterials','adminListAccounts','adminListPasswords','adminListReports','adminListFeedback','adminListDrawingDownloads','adminGetSettingsPanel','adminGetWorkspacePanels','adminExportBackup','adminPortableData'].includes(name)){
     cached=null;expires=0;cacheGeneration++;
    }
    return value;

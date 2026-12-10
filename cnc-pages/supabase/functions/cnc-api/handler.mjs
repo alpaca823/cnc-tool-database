@@ -8,7 +8,7 @@ export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=cry
     if(allowed.has(origin))cors['access-control-allow-origin']=origin;
     const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:cors});
     if(origin&&!allowed.has(origin))return reply({ok:false,error:'This website is not allowed to use this database.'},403);
-    if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+    if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...cors,'access-control-max-age':'600'}});
     if(request.method!=='POST')return reply({ok:false,error:'Use POST for database requests.'},405);
     if(!env.url||!env.serviceKey)return reply({ok:false,error:'The shared database service is not configured.'},503);
     try {
@@ -63,12 +63,13 @@ export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=cry
       await database.ready;
       let value;
       if(name==='downloadCutDrawing') {
-        if(args.length!==2||args.some(id=>typeof id!=='string'||!id||id.length>100))throw new Error('Select a valid job drawing.');
-        const [jobId,drawingId]=args;
-        const file=await database.call('downloadCutDrawing',jobId,drawingId);
-        const next=changed?JSON.parse(storage):null,job=next?.cuts.find(row=>row.id===jobId),report=next?.reports[0];
-        // Atomically merge only this job/report and its private counter. No full-state upload.
-        await rest('rpc/cnc_download_and_start_job',{method:'POST',body:JSON.stringify({p_job_id:jobId,p_drawing_id:drawingId,p_expected_version:report?.plan.before[0].version||null,p_job:job||null,p_report:report||null})});
+        const [jobId,drawingId,startJob=true]=args;
+        if(args.length<2||args.length>3||[jobId,drawingId].some(id=>typeof id!=='string'||!id||id.length>100)||typeof startJob!=='boolean')throw new Error('Select a valid job drawing.');
+        const file=await database.call('downloadCutDrawing',jobId,drawingId,startJob);
+        if(startJob){
+          const next=changed?JSON.parse(storage):null,job=next?.cuts.find(row=>row.id===jobId),report=next?.reports[0];
+          await rest('rpc/cnc_download_and_start_job',{method:'POST',body:JSON.stringify({p_job_id:jobId,p_drawing_id:drawingId,p_expected_version:report?.plan.before[0].version||null,p_job:job||null,p_report:report||null})});
+        }else await rest('rpc/cnc_track_drawing_download',{method:'POST',body:JSON.stringify({p_job_id:jobId,p_drawing_id:drawingId})});
         return reply({ok:true,value:file});
       } else if(name==='adminListDrawingDownloads') {
         if(args.length!==1)throw new Error('Invalid drawing download stats request.');

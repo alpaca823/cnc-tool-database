@@ -23,7 +23,7 @@ function wsOpenCutCompletion(item){
         if(!window.confirm('Use one whole selected stock piece and mark this job done? No remnant will be created.'))return;
         setBusy(true);try{const stock=wsRawMaterials.find(stock=>stock.id===stockId);await rpc('reportCompletedStockJob',{id:pending.id,version:pending.version},{id:stock.id,version:stock.version},drawing?.id||null,{});dialog.close();await refreshWorkspaceData();el('adminStatus').textContent='Job completed and one whole stock piece recorded.';}catch(error){el('cutCompletionStatus').textContent=message(error);}finally{setBusy(false);}return;
       }
-      dialog.close();wsCompletionJob={...pending,drawingId,stockOriginal:{id:stockId,version:wsRawMaterials.find(stock=>stock.id===stockId).version}};betaStockId=stockId;betaOutline=null;el('betaDrawing').value='';wsGo('placement');el('betaExistingDrawing').value=drawingId;
+      dialog.close();wsCompletionJob={...pending,drawingId,stockOriginal:{id:stockId,version:wsRawMaterials.find(stock=>stock.id===stockId).version}};betaStockId=stockId;betaOutline=null;el('betaDrawing').value='';wsGo('placement');wsRevealSection('placementPage');el('betaExistingDrawing').value=drawingId;
       const context=el('placementJobContext');context.hidden=false;context.replaceChildren(wsNode('strong','Completing: '+pending.title+' · Quantity: '+pending.quantity),wsNode('p','Position the drawing, then record the cut to finish this job.','hint'),wsButton('Cancel job completion',()=>{wsClearCutCompletion();betaRender();}));
       el('betaExistingDrawing').disabled=true;el('betaDrawing').disabled=true;el('betaStock').disabled=true;await betaLoad();
     });

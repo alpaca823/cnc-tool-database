@@ -110,3 +110,11 @@ Copy this format for a new task:
 - Verification: 39 backend cases and the final shared browser integration passed. Live API served a 53-byte unchanged response versus 657,226 bytes for the full snapshot in one check. Invalid sessions were rejected by both grouped admin routes. Broad verification passed 47/47 commands.
 - Deployment: API v35 is deployed and checked. Pages run 48581425891 succeeded and live v1.17.4 matched the build.
 - Packages: Local, Pages and source archives built and verified.
+
+## 2026-12-10 — Drawing download choice and mobile controls
+- Version: 1.17.5
+- Status: In progress
+- Requested: Continue performance improvements, improve mobile controls, ask before starting a job on download, and animate the scroll to forms and sections opened by buttons.
+- Changed: Queued drawing downloads offer Start, Download only, and Cancel. Added smooth section reveals with reduced-motion support and larger mobile drawing controls. Download-only requests keep the workspace cache, drawing reads leave the write queue, and decoding, thumbnail loading and preflight caching reduce repeated work.
+- Verification: Both-edition prompt check passed for Cancel, Download only, and Download and start. Backend and build checks passed. A synthetic 4 MiB conversion measured 1,361 ms versus 62 ms median over five runs. Live API v36 confirmed preflight caching and rejected invalid download requests. Broad browser suite is running.
+- Deployment: Shared API v36 is deployed. Pages publication pending.
