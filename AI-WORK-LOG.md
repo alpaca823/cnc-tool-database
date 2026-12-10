@@ -86,8 +86,9 @@ Copy this format for a new task:
 
 ## 2026-12-10 — Job Queue header placement
 - Version: 1.17.2
-- Status: In progress
+- Status: Complete
 - Requested: Make the status header visible on opening Job Queue.
 - Changed: Moved the three status filters directly below the queue title. Entering Job Queue scrolls to the top.
 - Verification: Both editions passed the download/status browser test, including first-screen visibility in both mobile layouts, actual sidebar navigation and scroll reset. Build and whitespace checks passed.
-- Deployment: Pages publication pending. Shared API unchanged.
+- Deployment: GitHub Pages run 48576377721 succeeded. Live v1.17.2 matched the build with the queue status above the filters. Shared API unchanged.
+- Packages: Local, Pages and source v1.17.2 archives built and verified.
