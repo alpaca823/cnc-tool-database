@@ -40,6 +40,7 @@
     if (page === 'raw-materials') page = 'materials';
     if (!wsPages[page]) return;
     if(page!=='placement'&&wsCompletionJob)wsClearCutCompletion();
+    const enteringQueue = wsPage !== page && page === 'cuts';
     if (wsPage !== page) el('globalSearch').value = '';
     wsPage = page;
     if(page==='settings'&&typeof wsRefreshVisits==='function')wsRefreshVisits(false);
@@ -53,6 +54,7 @@
     el('globalSearch').placeholder = page === 'mills' ? 'Search mill numbers, names, types…' : page === 'inventory' ? 'Search mills, materials, or sizes…' : page === 'materials' ? 'Search materials, sheet sizes, or locations…' : 'Search this workspace…';
     el('sidebar').classList.remove('mobile-open'); el('menuToggle').setAttribute('aria-expanded','false');
     wsRenderAll();
+    if (enteringQueue) window.scrollTo({top:0,behavior:'instant'});
     if (window.cncLocal) refreshWorkspaceData().catch(error => {el('adminStatus').textContent = message(error);});
   }
   function wsRequestLogin(after) {

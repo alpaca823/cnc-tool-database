@@ -2,6 +2,10 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.2
+
+- Moved the status controls directly below the Job Queue title and open the queue at the top.
+
 ## 1.17.1
 
 - Successful Download-button requests start queued jobs, with logged admin undo. Shared status/count updates are atomic; previews, failed requests and background reads do not start jobs. Done jobs stay done; offline downloads start local jobs without collecting analytics.

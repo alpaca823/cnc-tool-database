@@ -83,3 +83,11 @@ Copy this format for a new task:
 - Shop cleanup: The requested single empty Lexan stock entry was removed with quantity/version/revision guards. Its initial API delete failed without saving; a targeted SQL update succeeded and confirmed all other data unchanged. This was user-requested maintenance, not a test.
 - Packages: Local, Pages and source v1.17.1 archives built and verified.
 - Remaining: Larger attachment-storage separation remains a future optimization.
+
+## 2026-12-10 — Job Queue header placement
+- Version: 1.17.2
+- Status: In progress
+- Requested: Make the status header visible on opening Job Queue.
+- Changed: Moved the three status filters directly below the queue title. Entering Job Queue scrolls to the top.
+- Verification: Both editions passed the download/status browser test, including first-screen visibility in both mobile layouts, actual sidebar navigation and scroll reset. Build and whitespace checks passed.
+- Deployment: Pages publication pending. Shared API unchanged.

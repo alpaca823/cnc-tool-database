@@ -1,3 +1,7 @@
+# v1.17.2 validation
+
+Both editions passed the download/status browser check. At 390px, all three status controls fit on the first screen above the filters in Classic and Comfortable. Mobile sidebar navigation into Job Queue resets scrolling to the top. Build and whitespace checks passed.
+
 # v1.17.1 validation
 
 38 backend cases passed, including queued-download starts, preview/background and failed-request exclusion, successful counts by job/drawing, stale-version rejection, admin undo, already-started revision stability and completed-job preservation. New both-edition browser checks passed for successful downloads and all three stage counters/filter buttons in Queue/Dashboard at 390 px in both Classic and Comfortable layouts, including empty stages. Broad run initially passed 45/46 commands; its drawing regression assumed no download audit event. Corrected its expected report counts and the both-edition recheck passed. All existing command coverage plus the new download/header checks is passing. Build and whitespace checks passed; Beta remains off.

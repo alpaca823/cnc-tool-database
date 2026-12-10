@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.17.2",
+    "notes": [
+      "Job status counts appear directly under the Job Queue title, including on phones."
+    ]
+  },
+  {
     "version": "1.17.1",
     "notes": [
       "Successful drawing downloads move queued jobs to In process.",
