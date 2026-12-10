@@ -373,6 +373,12 @@ window.cncStockGeometry = (() => {
         if(typeof record.createdAt!=='string'||record.createdAt.length>40||!Number.isFinite(Date.parse(record.createdAt))||new Date(record.createdAt).toISOString()!==record.createdAt)throw new Error('Job date added must be a valid ISO timestamp.');
         item.createdAt=record.createdAt;
       }
+      if(record.inProcess!==undefined&&typeof record.inProcess!=='boolean')throw new Error('In process must be true or false.');
+      item.inProcess=!item.completed&&record.inProcess===true;
+      if(record.completedAt!==undefined&&record.completedAt!==null&&record.completedAt!==''){
+        if(typeof record.completedAt!=='string'||!Number.isFinite(Date.parse(record.completedAt))||new Date(record.completedAt).toISOString()!==record.completedAt)throw new Error('Completion date must be a valid ISO timestamp.');
+        if(item.completed)item.completedAt=record.completedAt;
+      }
       const drawingIds=record.drawingIds===undefined?[]:record.drawingIds;
       if(!Array.isArray(drawingIds)||drawingIds.length>3||drawingIds.some(id=>typeof id!=='string'||!id||id.length>100)||new Set(drawingIds).size!==drawingIds.length)throw new Error('A cut can have up to 3 unique drawings.');
       item.drawingIds=drawingIds.slice();
@@ -417,9 +423,11 @@ window.cncStockGeometry = (() => {
       }
       const source=row.source;
       if (!source || !valid(source.key) || !valid(source.beforeVersion) || !valid(source.afterVersion) || (row.kind!=='cut'&&(!Number.isSafeInteger(source.quantityBefore)||source.quantityBefore<1))) throw new Error('The report source is invalid.');
+      if(row.kind==='cut'&&source.inProcessBefore!==undefined&&typeof source.inProcessBefore!=='boolean')throw new Error('The previous job status is invalid.');
+      let cutoutsBefore;if(source.cutoutsBefore!==undefined){if(row.kind!=='material'||!Array.isArray(source.cutoutsBefore)||source.cutoutsBefore.length>100)throw new Error('Invalid previous stock shape.');cutoutsBefore=source.cutoutsBefore.map(points=>window.cncStockGeometry.polygon(points));}
       if (row.leftover && (row.kind!=='material'||!valid(row.leftover.id)||!valid(row.leftover.version))) throw new Error('The report leftover is invalid.');
       ids.add(row.id);
-      return {id:row.id,version:keepVersions?row.version:uid(),kind:row.kind,undone:row.undone,time:row.time,label:reportText(row.label,1500,'Report label'),reporter:reportText(row.reporter,80,'Reporter'),details:reportText(row.details,500,'Details'),source:{key:source.key,beforeVersion:source.beforeVersion,afterVersion:source.afterVersion,...(row.kind==='cut'?{}:{quantityBefore:source.quantityBefore})},...(row.leftover?{leftover:{id:row.leftover.id,version:row.leftover.version}}:{})};
+      return {id:row.id,version:keepVersions?row.version:uid(),kind:row.kind,undone:row.undone,time:row.time,label:reportText(row.label,1500,'Report label'),reporter:reportText(row.reporter,80,'Reporter'),details:reportText(row.details,500,'Details'),source:{key:source.key,beforeVersion:source.beforeVersion,afterVersion:source.afterVersion,...(cutoutsBefore===undefined?{}:{cutoutsBefore}),...(row.kind==='cut'?(source.inProcessBefore===undefined?{}:{inProcessBefore:source.inProcessBefore}):{quantityBefore:source.quantityBefore})},...(row.leftover?{leftover:{id:row.leftover.id,version:row.leftover.version}}:{})};
     });
   }
   function appendReport(state,kind,label,source,leftover,meta={}) {
@@ -484,9 +492,11 @@ window.cncStockGeometry = (() => {
   function recordShapeCut(state,original,outline,meta={},commitNow=true) {
       const source=state.rawMaterials[originalRawMaterialIndex(state.rawMaterials,original)];
       if(source.quantity<1)throw new Error('There are no pieces left in this entry.');
-      if(state.rawMaterials.length>=MAX_SETTINGS)throw new Error('The sheet list is full.');
+      const updateExisting=source.quantity===1&&!!source.cutouts?.length;
+      if(!updateExisting&&state.rawMaterials.length>=MAX_SETTINGS)throw new Error('The sheet list is full.');
       const outlines=Array.isArray(outline?.[0]?.[0])?outline:[outline];
       const cutouts=window.cncStockGeometry.validate([...(source.cutouts||[]),...outlines],Number(source.length),Number(source.width));
+      if(updateExisting){const change={key:source.id,beforeVersion:source.version,afterVersion:uid(),quantityBefore:source.quantity,cutoutsBefore:source.cutouts};appendReport(state,'material','Drawing cut · '+source.material,change,null,meta);source.cutouts=cutouts;source.version=change.afterVersion;if(commitNow)commit(state);return source.id;}
       const leftover=validateRawMaterial({...source,quantity:1,cutouts,reorderLevel:undefined});leftover.id=uid();leftover.version=uid();
       const change={key:source.id,beforeVersion:source.version,afterVersion:uid(),quantityBefore:source.quantity};
       appendReport(state,'material','Drawing cut · '+source.material,change,leftover,{...meta,details:meta.details===undefined?'Recorded a drawing footprint cut. Dimensions describe the original footprint.':meta.details});
@@ -710,10 +720,17 @@ window.cncStockGeometry = (() => {
     state.rawMaterials.forEach(record => rawUsage.set(record.material,(rawUsage.get(record.material) || 0) + 1));
     return state.materials.map(material => ({...material,usageCount:usage.get(material.name) || 0,rawUsageCount:rawUsage.get(material.name) || 0}));
   }
+  function obsoleteCutSources(state){
+    const rows=new Map(state.rawMaterials.map(row=>[row.id,row])),hidden=new Set();
+    for(const report of state.reports){const source=rows.get(report.source?.key);if(report.kind==='material'&&!report.undone&&report.leftover&&rows.has(report.leftover.id)&&source?.quantity===0&&report.source.quantityBefore===1&&source.version===report.source.afterVersion)hidden.add(source.id);}
+    return hidden;
+  }
   function displayedRawMaterials(state) {
     const materials = new Map(state.materials.map(material => [material.name,material]));
+    const obsolete=obsoleteCutSources(state);
     return state.rawMaterials.map(record => {
       const result = {...record}, material = materials.get(record.material);
+      if(obsolete.has(record.id))result.archivedCutSource=true;
       if (material && material.materialImage) result.materialImage = material.materialImage;
       return result;
     });
@@ -815,8 +832,27 @@ window.cncStockGeometry = (() => {
       const state=readState(),index=original==null?-1:cutIndex(state.cuts,original),before=index<0?[]:[{...state.cuts[index]}];
       const drawingIds=prepareCutDrawings(state,record,index);
       const item=validateCuts([{...(index>=0?state.cuts[index]:{}),...record,createdAt:index<0?new Date().toISOString():state.cuts[index].createdAt,drawingIds,priority:record?.priority===undefined&&index>=0?state.cuts[index].priority:record?.priority,completed:record?.completed===undefined&&index>=0?state.cuts[index].completed:record?.completed,id:index<0?uid():state.cuts[index].id}],false)[0];
+      if(item.completed){if(index>=0&&state.cuts[index].completed){if(state.cuts[index].completedAt)item.completedAt=state.cuts[index].completedAt;else delete item.completedAt;}else item.completedAt=new Date().toISOString();}else delete item.completedAt;
       if(index<0){if(state.cuts.length>=1000)throw new Error('The job queue has reached its 1,000 entry limit.');state.cuts.push(item);}else state.cuts[index]=item;
       appendPlanReport(state,index<0?'create':'edit',(index<0?'Added cut':'Edited cut')+' · '+item.title,before,[item],{},meta);commit(state);return true;
+    },
+    reportSetJobStatus(original,status){
+      if(!['queued','in-process','done'].includes(status))throw new Error('Choose Queued, In process or Done.');
+      const state=readState(),job=state.cuts[cutIndex(state.cuts,original)],before={...job};
+      if(job.completed===(status==='done')&&job.inProcess===(status==='in-process'))return true;
+      job.completed=status==='done';job.inProcess=status==='in-process';job.version=uid();
+      if(job.completed)job.completedAt=new Date().toISOString();else delete job.completedAt;
+      appendPlanReport(state,'edit','Job status · '+job.title,[before],[job],{},{details:'Status: '+status+'. No stock changes.'});commit(state);return true;
+    },
+    reportCompleteJobs(originals){
+      const state=readState();
+      if(!Array.isArray(originals)||!originals.length||originals.length>1000||new Set(originals.map(row=>row?.id)).size!==originals.length)throw new Error('Select 1–1,000 different jobs.');
+      const jobs=originals.map(original=>state.cuts[cutIndex(state.cuts,original)]);
+      if(jobs.some(job=>job.completed))throw new Error('A selected job is already done. Refresh and select again.');
+      if(state.reports.length+jobs.length>10000)throw new Error('Report history is full. No jobs were changed.');
+      const time=new Date().toISOString();
+      for(const job of jobs){const before={...job};job.completed=true;job.inProcess=false;job.completedAt=time;job.version=uid();appendPlanReport(state,'edit','Completed job · '+job.title,[before],[job],{},{details:'Completed without stock changes.'});}
+      commit(state);return true;
     },
     reportSetCutPriority(original,priority) {
       const state=readState(),item=state.cuts[cutIndex(state.cuts,original)];return api.reportSaveCut({...item,priority},original,{});
@@ -839,7 +875,8 @@ window.cncStockGeometry = (() => {
       const state = readState(); requireAdmin(token,state);
       const index = original == null ? -1 : cutIndex(state.cuts,original);
       const drawingIds=prepareCutDrawings(state,record,index);
-      const item = validateCuts([{...record,createdAt:index<0?new Date().toISOString():state.cuts[index].createdAt,drawingIds,priority:record?.priority === undefined && index >= 0 ? state.cuts[index].priority : record?.priority,completed:record?.completed === undefined && index >= 0 ? state.cuts[index].completed : record?.completed,id:index < 0 ? uid() : state.cuts[index].id}],false)[0];
+      const item = validateCuts([{...(index>=0?state.cuts[index]:{}),...record,createdAt:index<0?new Date().toISOString():state.cuts[index].createdAt,drawingIds,priority:record?.priority === undefined && index >= 0 ? state.cuts[index].priority : record?.priority,completed:record?.completed === undefined && index >= 0 ? state.cuts[index].completed : record?.completed,id:index < 0 ? uid() : state.cuts[index].id}],false)[0];
+      if(item.completed){if(index>=0&&state.cuts[index].completed){if(state.cuts[index].completedAt)item.completedAt=state.cuts[index].completedAt;else delete item.completedAt;}else item.completedAt=new Date().toISOString();}else delete item.completedAt;
       if (index < 0) {if (state.cuts.length >= 1000) throw new Error('The job queue has reached its 1,000 entry limit.');state.cuts.push(item);} else state.cuts[index] = item;
       commit(state); return true;
     },
@@ -860,7 +897,7 @@ window.cncStockGeometry = (() => {
     adminSetCutCompleted(token,original,completed) {
       const state = readState(); requireAdmin(token,state);
       if (typeof completed !== 'boolean') throw new Error('Completed must be true or false.');
-      const item = state.cuts[cutIndex(state.cuts,original)]; item.completed = completed; item.version = uid(); commit(state); return true;
+      const item = state.cuts[cutIndex(state.cuts,original)]; if(completed&&!item.completed)item.completedAt=new Date().toISOString();if(!completed)delete item.completedAt;item.completed = completed;item.inProcess=false; item.version = uid(); commit(state); return true;
     },
     adminDeleteCut(token,original) {
       const state = readState(); requireAdmin(token,state);state.cuts.splice(cutIndex(state.cuts,original),1);commit(state);return true;
@@ -884,14 +921,14 @@ window.cncStockGeometry = (() => {
     adminCompleteJob(token,original,drawingId) {
       const state=readState();requireAdmin(token,state);const job=state.cuts[cutIndex(state.cuts,original)];if(job.completed)throw new Error('This job is already completed.');
       const drawing=drawingId&&state.cutDrawings.find(file=>file.id===drawingId&&job.drawingIds.includes(drawingId));if(drawingId&&!drawing)throw new Error('Select a drawing attached to this job.');
-      const change={key:job.id,beforeVersion:job.version,afterVersion:uid()};appendReport(state,'cut',job.title,change,null,{details:('Admin completion without stock changes.'+(drawing?' Drawing: '+drawing.name:'')).slice(0,500)});job.completed=true;job.version=change.afterVersion;commit(state);return true;
+      const change={key:job.id,beforeVersion:job.version,afterVersion:uid(),inProcessBefore:job.inProcess===true};appendReport(state,'cut',job.title,change,null,{details:('Admin completion without stock changes.'+(drawing?' Drawing: '+drawing.name:'')).slice(0,500)});job.completed=true;job.inProcess=false;job.completedAt=new Date().toISOString();job.version=change.afterVersion;commit(state);return true;
     },
     reportCompletedStockJob(original,stockOriginal,drawingId,meta={}) {
       const state=readState(),job=state.cuts[cutIndex(state.cuts,original)];if(job.completed)throw new Error('This job is already completed.');
       const drawing=state.cutDrawings.find(file=>file.id===drawingId&&job.drawingIds.includes(drawingId));if(job.drawingIds.length&&!drawing)throw new Error('Select this job’s attached drawing.');if(drawingId&&!drawing)throw new Error('Drawing is not attached to this job.');
       if(state.reports.length>9998)throw new Error('Report history is full. No changes were saved.');
       const details=(drawing?'Drawing: '+drawing.name+'. ':'No drawing attached. ')+'One whole stock piece used.';reportMaterial(state,stockOriginal,null,{reporter:meta?.reporter,details:details.slice(0,500)},false);
-      const change={key:job.id,beforeVersion:job.version,afterVersion:uid()};appendReport(state,'cut',job.title,change,null,{reporter:meta?.reporter,details:details.slice(0,500)});job.completed=true;job.version=change.afterVersion;commit(state);return true;
+      const change={key:job.id,beforeVersion:job.version,afterVersion:uid(),inProcessBefore:job.inProcess===true};appendReport(state,'cut',job.title,change,null,{reporter:meta?.reporter,details:details.slice(0,500)});job.completed=true;job.inProcess=false;job.completedAt=new Date().toISOString();job.version=change.afterVersion;commit(state);return true;
     },
     reportCompletedShapeCut(jobOriginal,stockOriginal,outline,drawingId,meta={}) {
       const state=readState(),job=state.cuts[cutIndex(state.cuts,jobOriginal)];if(job.completed)throw new Error('This job is already completed.');
@@ -900,7 +937,7 @@ window.cncStockGeometry = (() => {
       const stock=state.rawMaterials[originalRawMaterialIndex(state.rawMaterials,stockOriginal)];
       const details=('Drawing: '+drawing.name+' ['+drawing.id+'] · Stock: '+stock.material+' '+stock.length+' × '+stock.width+' inch').slice(0,500);
       const id=recordShapeCut(state,stockOriginal,outline,{reporter:meta?.reporter,details},false);
-      const change={key:job.id,beforeVersion:job.version,afterVersion:uid()};appendReport(state,'cut',job.title,change,null,{reporter:meta?.reporter,details});job.completed=true;job.version=change.afterVersion;commit(state);return id;
+      const change={key:job.id,beforeVersion:job.version,afterVersion:uid(),inProcessBefore:job.inProcess===true};appendReport(state,'cut',job.title,change,null,{reporter:meta?.reporter,details});job.completed=true;job.inProcess=false;job.completedAt=new Date().toISOString();job.version=change.afterVersion;commit(state);return id;
     },
     reportShapeCut(original,outline,meta) {return recordShapeCut(readState(),original,outline,meta);},
     adminRecordShapeCut(token,original,outline) {const state=readState();requireAdmin(token,state);return recordShapeCut(state,original,outline);},
@@ -914,8 +951,10 @@ window.cncStockGeometry = (() => {
       const record=state[group].find(row=>(report.kind==='mill'?row.number:row.id)===report.source.key);
       const leftover=report.leftover&&state.rawMaterials.find(row=>row.id===report.leftover.id);
       if(!record||record.version!==report.source.afterVersion||(report.leftover&&(!leftover||leftover.version!==report.leftover.version)))throw new Error('This item changed after the report. Undo newer reports first, or adjust inventory manually. Nothing was changed.');
+      const restoredCutouts=report.source.cutoutsBefore===undefined?null:window.cncStockGeometry.validate(report.source.cutoutsBefore,Number(record.length),Number(record.width));
       const previous=report.source.beforeVersion,fresh=uid();
-      if(report.kind==='cut')record.completed=false;else record.quantity=report.source.quantityBefore;record.version=fresh;
+      if(restoredCutouts)record.cutouts=restoredCutouts;
+      if(report.kind==='cut'){record.completed=false;record.inProcess=report.source.inProcessBefore===true;delete record.completedAt;}else record.quantity=report.source.quantityBefore;record.version=fresh;
       if(leftover)state.rawMaterials.splice(state.rawMaterials.indexOf(leftover),1);
       for(const older of state.reports){if(older.id===report.id||older.undone)continue;let changed=false;
         if(older.source?.afterVersion===previous){older.source.afterVersion=fresh;changed=true;}
@@ -950,7 +989,7 @@ window.cncStockGeometry = (() => {
         unitsInStock:state.mills.reduce((total,mill) => total + (mill.quantity || 0),0),
         lowStock:state.mills.filter(mill => stockStatus(mill) === 'low').length,
         outOfStock:state.mills.filter(mill => stockStatus(mill) === 'out').length,
-        rawMaterialRecords:state.rawMaterials.length,
+        rawMaterialRecords:state.rawMaterials.length-obsoleteCutSources(state).size,
         rawSheets:state.rawMaterials.reduce((total,record) => total + record.quantity,0)};
     },
     getOptions() {
@@ -1205,7 +1244,7 @@ window.cncStockGeometry = (() => {
       state.feedback = backup.feedback===undefined?state.feedback:data.feedback; state.settings = data.settings; state.materials = data.materials; state.mills = data.mills; state.rawMaterials = data.rawMaterials; state.notes = data.notes; state.cuts = data.cuts; state.reports = data.reports; state.cutDrawings = data.cutDrawings; commit(state); return true;
     }
   };
-  const writes = new Set(['adminAddAccount','adminUpdateAccount','adminDeleteAccount','submitFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminUndoReport','adminSetCutPriority','adminMoveCut','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','adminSaveNote','adminDeleteNote','adminSaveSetting','adminDeleteSetting','adminChangePassword','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminImportBackup','adminSaveMaterial','adminDeleteMaterial','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveRawMaterial','adminDeleteRawMaterial']);
+  const writes = new Set(['reportSetJobStatus','reportCompleteJobs','adminAddAccount','adminUpdateAccount','adminDeleteAccount','submitFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminUndoReport','adminSetCutPriority','adminMoveCut','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','adminSaveNote','adminDeleteNote','adminSaveSetting','adminDeleteSetting','adminChangePassword','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminImportBackup','adminSaveMaterial','adminDeleteMaterial','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveRawMaterial','adminDeleteRawMaterial']);
   window.cncLocal = Object.freeze({
     ready,
     async call(name,...args) {

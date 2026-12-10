@@ -1,4 +1,4 @@
-# CNC Database — v1.16.15
+# CNC Database — v1.17.0
 
 A robotics shop database for mills, feeds & speeds, tool and material inventory, drawings, jobs and notes. A mentor must be present for CNC cutting.
 
@@ -51,3 +51,9 @@ GitHub write access, Supabase management access and the app’s admin login are 
 GitHub’s [repository transfer guide](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository) and Supabase’s [access control guide](https://supabase.com/docs/guides/platform/access-control) cover the account-side steps.
 
 AI maintainers must read [AGENTS.md](AGENTS.md) and record changes, checks and deployment results in [AI-WORK-LOG.md](AI-WORK-LOG.md).
+
+Job Queue stages are In queue, In process and Done. Anyone can start/requeue jobs or finish without recording stock. Select active jobs and choose Mark selected done for atomic completion without stock changes. Admins can undo logged changes. Export job timesheet downloads all jobs as CSV with UTC submitted/completed dates and elapsed hours, not machining time. Unknown older dates are blank. Reopening clears the completion date. Add cut is in Job Queue and scrolls to its form; there is no Dashboard Add cut button.
+
+Mobile layout: Settings offers Comfortable (larger mobile touch targets) and Classic (the prior mobile spacing). Remember the choice per browser, independently of theme. Keep both layouts functional and preserve all job features in Classic.
+
+Repeated drawing cuts on a single shaped remnant update its existing record and footprint. Hide exhausted cut-source entries proven by unchanged cut history from Materials/Inventory/alerts; retain their records in backups for undo. Never hide unrelated out-of-stock entries or delete shop history. Multiple identical sheets still split a newly cut remnant from uncut stock.

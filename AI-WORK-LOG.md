@@ -62,3 +62,12 @@ Copy this format for a new task:
 - Deployment: GitHub Pages [run 48184194987](https://github.com/alpaca823/cnc-tool-database/actions/runs/48184194987) succeeded. Live v1.16.15 matched the exact generated build; Beta Testing absent. Shared API unchanged; no server deployment needed.
 - Packages: Local, Pages and source v1.16.15 archives created and checked.
 - Remaining: None.
+
+## 2026-12-10 — Job workflow and timesheet
+- Version: 1.17.0
+- Status: In progress
+- Requested: In-process jobs, grouped headers, bulk completion, UTC timesheet CSV, public no-stock completion, scrolling, Dashboard Add cut removal, mobile improvements with Classic fallback, AI-maintainer updates and existing-remnant/obsolete-sheet cleanup.
+- Changed: All requested workflow controls, server-side lifecycle timestamps, atomic version-checked batches, per-browser Comfortable/Classic layouts and in-place cuts on single shaped remnants. Exhausted cut ancestors are hidden from stock lists/alerts, retained in history/backups for undo; genuine out-of-stock entries stay visible. Updated AGENTS.md, CLAUDE.md, READMEs and release metadata. Beta stays off.
+- Verification: 37 backend cases passed, including batch rollback/stale rejection, lifecycle backups/undo, in-process stock undo and in-place shape restoration. New both-edition workflow/mobile/Classic persistence checks passed before the stock follow-up. Broad suite passed 45/46 commands; adjusted the remaining report test to select Active jobs explicitly now that All jobs is the default; recheck passed. Final both-edition stock workspace, public placement, job completion, mobile/Classic/workflow/cleanup and material alerts plus local raw-material rechecks passed. Build and whitespace checks passed.
+- Deployment: API v32 deployed with lifecycle and remnant changes; live read-only and invalid-request checks passed without changing shop jobs or stock. Website publication pending.
+- Remaining: Publish/verify website and package. Known backend resource-limit issue from the prior scan remains a separate task.

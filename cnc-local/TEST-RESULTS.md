@@ -1,3 +1,11 @@
+# v1.17.0 validation
+
+37 backend cases passed. Added coverage for public lifecycle transitions, server-set completion dates, atomic bulk completion/stale and duplicate rejection, untouched stock, backup/import, conflict-safe undo, prior in-process restoration after stock completion, repeated cuts updating a single remnant and undo restoring geometry. Obsolete cut-source rows are marked for display cleanup without deleting audit/backup records; unrelated out-of-stock rows remain visible.
+
+Broad verification initially passed 45/46 commands. The remaining report browser test assumed the old active-only default; explicitly selecting Active jobs corrected the expectation and its both-edition recheck passed. Job title selectors were updated to distinguish new status headings and Dashboard Add cut fixtures now open Job Queue. New workflow checks passed in both editions, including mobile touch targets, Add cut scrolling, public skip, bulk completion, UTC CSV/formula escaping, Classic/Comfortable preference persistence and cleanup visibility. Final stock drawing-workspace, completion, public placement/undo, material alerts and raw-material browser rechecks passed. Build and whitespace checks passed. Beta remains off.
+
+Timesheet elapsed hours measure submission to completion, not machine runtime. Older unknown timestamps remain blank. Existing shared-backend resource limits identified in the read-only scan are not resolved by this workflow release.
+
 # v1.16.15 validation
 
 Passed: all 10 drawing parser cases, including construction layers/entities, isolated/collinear guides, attached dangling branches, unchanged cut area/bounds, original open/curved outlines, complex geometry and malformed-geometry rejection. New construction-line browser checks passed in both editions: visitor upload and job sizing, unchanged attachment bytes, reuse in placement, exact stock cut and mobile fit. Existing job-form, DWG upload/download/offline-preservation and public-placement/admin-undo browser regressions passed in both editions. Build and whitespace checks passed. Beta Testing remains off. Frontend-only change; shared API/storage rules are unchanged.

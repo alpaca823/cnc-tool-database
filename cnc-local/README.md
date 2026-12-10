@@ -12,7 +12,7 @@ Add an optional part photo when creating or editing a job. JPG/PNG/WebP uploads 
 
 Jobs include an editable revision number (starting at 1), shown in the Job Queue and Dashboard. It does not increase automatically. Jobs require material (a saved entry or Other), decimal thickness, Added / edited by and Approved by. Use clean part geometry at 1:1 scale, one view, without dimensions, labels or borders. Confirm drawing units and the calculated size. View example shows a sample drawing.
 
-DWG/DXF/SVG can supply automatic dimensions. Other supported attachments can be stored without automatic sizing. Each job allows up to 3 files, totaling 5 MB. When completing a job, visitors select stock and that job’s drawing when one exists. No drawing/non-CAD attachments use a confirmed whole stock piece. Only admins may complete without selections.
+DWG/DXF/SVG can supply automatic dimensions. Other supported attachments can be stored without automatic sizing. Each job allows up to 3 files, totaling 5 MB. When completing a job, visitors select stock and that job’s drawing when one exists. No drawing/non-CAD attachments use a confirmed whole stock piece. Anyone may complete without selections.
 
 ## Backups and updates
 
@@ -37,3 +37,9 @@ Job Queue → Order supports **Date added: newest first** and **Date added: olde
 Admins can create, rename, reset or remove separate logins in **Settings → Admin accounts**. Usernames and passwords are case-insensitive. Existing shared-login passwords remain available under Admin passwords. Account credentials are excluded from data exports; shared and offline accounts are independent.
 
 Construction lines are allowed in drawings. XLINE/RAY guides, Construction/Centerline layers, isolated straight guides and dangling branches are excluded from part sizing and cut footprints. Keep a clear part outline; use guide layers for construction shapes that could otherwise look like a part. Original attachments are preserved.
+
+Job Queue stages are In queue, In process and Done. Anyone can start/requeue jobs or finish without recording stock. Select active jobs and choose Mark selected done for atomic completion without stock changes. Admins can undo logged changes. Export job timesheet downloads all jobs as CSV with UTC submitted/completed dates and elapsed hours, not machining time. Unknown older dates are blank. Reopening clears the completion date. Add cut is in Job Queue and scrolls to its form; there is no Dashboard Add cut button.
+
+Mobile layout: Settings offers Comfortable (larger mobile touch targets) and Classic (the prior mobile spacing). Remember the choice per browser, independently of theme. Keep both layouts functional and preserve all job features in Classic.
+
+Repeated drawing cuts on a single shaped remnant update its existing record and footprint. Hide exhausted cut-source entries proven by unchanged cut history from Materials/Inventory/alerts; retain their records in backups for undo. Never hide unrelated out-of-stock entries or delete shop history. Multiple identical sheets still split a newly cut remnant from uncut stock.

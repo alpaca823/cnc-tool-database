@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.17.0",
+    "notes": [
+      "Jobs have In queue/In process/Done stages, bulk completion and timesheet CSV export.",
+      "Anyone can finish without stock; Add cut is in Job Queue and scrolls to the form.",
+      "Choose Comfortable/Classic mobile layout; repeated remnant cuts update the same piece."
+    ]
+  },
+  {
     "version": "1.16.15",
     "notes": [
       "Drawings can include construction lines; guide lines are excluded from sizing and cut outlines."

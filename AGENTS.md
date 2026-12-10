@@ -28,7 +28,7 @@ Read this file before editing. Follow the user’s latest instructions.
 - Require job material (saved material or Other), positive decimal thickness, Added / edited by and Approved by. Keep revision numbers editable; do not auto-increment them.
 - Timestamp new jobs automatically and preserve their original date on edits/undo. Date sorting changes only the view; never invent missing historical dates or change planned order.
 - Derive job length/width from selected CAD bounds, rounded upward to whole inches. Keep part photos separate from CAD geometry and drawing attachments.
-- For job completion, list only that job’s drawings. Visitors must select stock and a drawing when attached. With no drawing, skip only drawing selection. Use CAD placement or confirmed whole-stock consumption as appropriate. Only admins may complete without selections.
+- For job completion, list only that job’s drawings when recording stock. Everyone may instead complete without stock/drawing selections. Bulk completion must be atomic, version-checked, logged and leave inventory unchanged; only admins may undo. Preserve In queue/In process/Done stages, original submitted dates and completion timestamps. Reopening clears completion time; do not invent unknown historical dates. Timesheet CSV uses UTC timestamps and elapsed submission-to-completion hours, not machining time. Add jobs only through the Job Queue button, which scrolls to the form; keep the Dashboard Add cut button removed.
 - Save stock changes and job completion atomically, with conflict-safe admin undo.
 - Keep material thresholds per stock entry. Preserve source thresholds during cuts; do not copy them to new remnants.
 - Let anyone submit feedback. Restrict inbox reads/deletion to admins. Clear private inbox data on logout. Include feedback only in admin JSON backups; preserve the inbox when importing an older backup without it. Exclude it from portable HTML/public data.
@@ -56,3 +56,7 @@ Read this file before editing. Follow the user’s latest instructions.
 - Do not invent historical entries, fixes, test results or deployment success.
 - Do not rewrite another assistant’s entries. Do not log secrets, tokens, personal feedback, names/IPs or production data.
 - Keep the work log separate from the short user-facing What’s new notes and release history.
+
+Mobile layout: Settings offers Comfortable (larger mobile touch targets) and Classic (the prior mobile spacing). Remember the choice per browser, independently of theme. Keep both layouts functional and preserve all job features in Classic.
+
+Repeated drawing cuts on a single shaped remnant update its existing record and footprint. Hide exhausted cut-source entries proven by unchanged cut history from Materials/Inventory/alerts; retain their records in backups for undo. Never hide unrelated out-of-stock entries or delete shop history. Multiple identical sheets still split a newly cut remnant from uncut stock.

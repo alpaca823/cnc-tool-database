@@ -427,3 +427,34 @@ test('separate admin accounts isolate usernames, preserve existing logins and re
  await f.ok('adminListSettings',other.token);await f.ok('adminListSettings',token);
  f.conflict();const snapshot=structuredClone(f.getState()),result=await f.call('adminAddAccount',token,'Conflict','Conflict-pass123');assert.equal(result.retryable,true);assert.deepEqual(f.getState(),snapshot);
 });
+
+test('public job workflow and atomic bulk completion preserve dates, stock, backup and conflict-safe admin undo',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');
+ for(const title of ['Workflow A','Workflow B'])await f.ok('reportSaveCut',{title,quantity:1},null,{});
+ let jobs=await f.ok('getCuts');const created=jobs[0].createdAt;await f.ok('reportSetJobStatus',jobs[0],'in-process');jobs=await f.ok('getCuts');assert.equal(jobs[0].inProcess,true);assert.equal(jobs[0].createdAt,created);
+ const stock=await f.ok('getRawMaterials'),before=structuredClone(f.getState());
+ assert.equal((await f.call('reportCompleteJobs',[jobs[0],{...jobs[1],version:'stale'}])).ok,false);assert.deepEqual(f.getState(),before);
+ assert.equal((await f.call('reportCompleteJobs',[jobs[0],jobs[0]])).ok,false);assert.deepEqual(f.getState(),before);
+ await f.ok('reportCompleteJobs',jobs);jobs=await f.ok('getCuts');assert.ok(jobs.every(j=>j.completed&&!j.inProcess&&Number.isFinite(Date.parse(j.completedAt))));assert.equal(jobs[0].completedAt,jobs[1].completedAt);assert.deepEqual(await f.ok('getRawMaterials'),stock);
+ const completed=jobs[0].completedAt;await f.ok('reportSetCutPriority',jobs[0],'high');jobs=await f.ok('getCuts');assert.equal(jobs[0].completedAt,completed);
+ let reports=await f.ok('adminListReports',token),completion=reports.find(r=>r.label==='Completed job · Workflow A');assert.equal((await f.call('adminUndoReport',token,completion)).ok,false);
+ const b=reports.find(r=>r.label==='Completed job · Workflow B');await f.ok('adminUndoReport',token,b);jobs=await f.ok('getCuts');assert.equal(jobs[1].completed,false);assert.equal(jobs[1].completedAt,undefined);
+ await f.ok('reportReopenCut',jobs[0]);jobs=await f.ok('getCuts');assert.equal(jobs[0].completedAt,undefined);await f.ok('reportSetJobStatus',jobs[0],'in-process');
+ const backup=await f.ok('adminExportBackup',token);await f.ok('adminImportBackup',token,backup);jobs=await f.ok('getCuts');assert.equal(jobs[0].createdAt,created);assert.equal(jobs[0].inProcess,true);
+ await f.ok('reportCompleteJobs',[jobs[0]]);const latest=(await f.ok('getCuts'))[0];assert.ok(latest.completedAt);assert.equal((await f.call('reportSetJobStatus',latest,'invalid')).ok,false);
+});
+
+test('stock completion timestamps and undo restore the prior in-process stage',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');await f.ok('reportSaveCut',{title:'Started stock cut',quantity:1},null,{});let job=(await f.ok('getCuts'))[0];await f.ok('reportSetJobStatus',job,'in-process');
+ await f.ok('adminSaveMaterial',token,{name:'Other'},null);await f.ok('adminSaveRawMaterial',token,{material:'Other',length:10,width:10,quantity:2},null);
+ job=(await f.ok('getCuts'))[0];await f.ok('reportCompletedStockJob',job,(await f.ok('getRawMaterials'))[0],null,{});assert.ok((await f.ok('getCuts'))[0].completedAt);
+ await f.ok('adminUndoReport',token,(await f.ok('adminListReports',token))[0]);job=(await f.ok('getCuts'))[0];assert.equal(job.inProcess,true);assert.equal(job.completedAt,undefined);
+});
+
+test('repeated single-remnant cuts update the same piece, hide obsolete cut sources and undo geometry safely',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');await f.ok('adminSaveMaterial',token,{name:'Remnant'},null);await f.ok('adminSaveRawMaterial',token,{material:'Remnant',length:10,width:10,quantity:1},null);const source=(await f.ok('getRawMaterials'))[0];
+ await f.ok('reportShapeCut',source,[[0,0],[2,0],[2,2],[0,2]],{});let rows=await f.ok('getRawMaterials');assert.equal(rows.find(r=>r.id===source.id).archivedCutSource,true);const remnant=rows.find(r=>r.cutouts?.length),count=rows.length;
+ await f.ok('reportShapeCut',remnant,[[3,0],[5,0],[5,2],[3,2]],{});rows=await f.ok('getRawMaterials');assert.equal(rows.length,count);assert.equal(rows.find(r=>r.id===remnant.id).cutouts.length,2);assert.equal(rows.find(r=>r.id===remnant.id).quantity,1);
+ let report=(await f.ok('adminListReports',token))[0];assert.equal(report.leftover,undefined);const backup=await f.ok('adminExportBackup',token);await f.ok('adminImportBackup',token,backup);report=(await f.ok('adminListReports',token))[0];await f.ok('adminUndoReport',token,report);rows=await f.ok('getRawMaterials');assert.equal(rows.find(r=>r.id===remnant.id).cutouts.length,1);
+ await f.ok('adminUndoReport',token,(await f.ok('adminListReports',token)).find(r=>!r.undone&&r.kind==='material'));rows=await f.ok('getRawMaterials');assert.equal(rows.length,1);assert.equal(rows[0].quantity,1);assert.equal(rows[0].archivedCutSource,undefined);
+});

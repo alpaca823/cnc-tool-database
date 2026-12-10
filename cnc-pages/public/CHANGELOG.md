@@ -2,6 +2,14 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.0
+
+- Added public In process/return-to-queue actions, stage counts and group headings, version-safe atomic bulk completion with admin undo, and public completion without stock changes. Existing material recording remains available.
+- Added completion timestamps and CSV job timesheets with UTC submission/completion times and elapsed hours (not machining time). Unknown historical dates remain blank; reopening clears completion time and recompletion records a new time.
+- Added a per-browser Comfortable/Classic mobile layout switch in Settings. Improved mobile touch targets, form input sizing, wrapped drawing controls and Job Queue action spacing.
+- Repeated cuts on one shaped remnant update it in place. Obsolete exhausted cut-source rows are hidden from stock lists/alerts while retained for conflict-safe undo and backups.
+- Add cut scrolls to the Job Queue form. Removed the Dashboard Add cut button. Updated shared AI-maintainer instructions and documentation.
+
 ## 1.16.15
 
 - Drawing uploads accept construction guides: DXF/DWG XLINE/RAY entities, Construction/Centerline layers, isolated straight guides and dangling branches are ignored when deriving the part outline. Original attachments stay intact; actual outlines still require valid geometry.
