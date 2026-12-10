@@ -92,3 +92,11 @@ Copy this format for a new task:
 - Verification: Both editions passed the download/status browser test, including first-screen visibility in both mobile layouts, actual sidebar navigation and scroll reset. Build and whitespace checks passed.
 - Deployment: GitHub Pages run 48576377721 succeeded. Live v1.17.2 matched the build with the queue status above the filters. Shared API unchanged.
 - Packages: Local, Pages and source v1.17.2 archives built and verified.
+
+## 2026-12-10 — Faster job status changes
+- Version: 1.17.3
+- Status: In progress
+- Requested: Reduce the wait for Start job and Reopen.
+- Changed: Start, return to queue and reopen use one service-only database call and update just the saved job status in the browser. Stock, undo and stale-version checks are preserved.
+- Verification: 38 backend checks and the both-edition workflow browser test passed. Verified one browser request per action, SQL rollback, stale rejection, undo snapshot and restricted permissions. Live API rejected nonexistent jobs. Build and whitespace passed.
+- Deployment: SQL function and API v34 are live. Website publication pending.

@@ -1,3 +1,7 @@
+# v1.17.3 validation
+
+38 backend checks passed. Both editions passed the Job Queue workflow check. Shared browser tests confirm one request and no workspace reload for Start job and Reopen. The SQL probe verified starting, completing, reopening, stale rejection and the undo snapshot. It was rolled back, and browser roles lack execute access. Live API v34 safely rejected nonexistent jobs for both actions.
+
 # v1.17.2 validation
 
 Both editions passed the download/status browser check. At 390px, all three status controls fit on the first screen above the filters in Classic and Comfortable. Mobile sidebar navigation into Job Queue resets scrolling to the top. Build and whitespace checks passed.

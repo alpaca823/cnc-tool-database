@@ -32,6 +32,15 @@ export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=cry
         const hash=Array.from(new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',new TextEncoder().encode(args[0]))),b=>b.toString(16).padStart(2,'0')).join('');
         return reply({ok:true,value:await rest('rpc/cnc_track_visit',{method:'POST',body:JSON.stringify({p_session_hash:hash})})});
       }
+      if(name==='reportSetJobStatus'||name==='reportReopenCut') {
+        const reopen=name==='reportReopenCut', [original, requestedStatus]=args;
+        const status=reopen?'queued':requestedStatus;
+        if(!['queued','in-process','done'].includes(status))throw new Error('Choose Queued, In process or Done.');
+        if(typeof original?.id!=='string'||!original.id||original.id.length>100||typeof original.version!=='string'||!original.version||original.version.length>200)throw new Error('Select an existing cut first.');
+        const value=await rest('rpc/cnc_set_job_status',{method:'POST',body:JSON.stringify({p_job_id:original.id,p_expected_version:original.version,p_status:status,p_reopen:reopen})});
+        if(value?.error)throw new Error(value.error);
+        return reply({ok:true,value});
+      }
       const rows=await rest('cnc_state?id=eq.main&select=revision,data');
       if(!rows?.length)throw new Error('Run the supplied schema.sql in Supabase before opening the app.');
       const saved=rows[0],sessions=new Map();

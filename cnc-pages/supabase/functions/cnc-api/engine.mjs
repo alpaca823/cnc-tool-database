@@ -847,10 +847,11 @@ window.cncStockGeometry = (() => {
     reportSetJobStatus(original,status){
       if(!['queued','in-process','done'].includes(status))throw new Error('Choose Queued, In process or Done.');
       const state=readState(),job=state.cuts[cutIndex(state.cuts,original)],before={...job};
-      if(job.completed===(status==='done')&&job.inProcess===(status==='in-process'))return true;
+      const result=()=>({id:job.id,version:job.version,completed:job.completed,inProcess:job.inProcess,completedAt:job.completedAt??null});
+      if(job.completed===(status==='done')&&job.inProcess===(status==='in-process'))return result();
       job.completed=status==='done';job.inProcess=status==='in-process';job.version=uid();
       if(job.completed)job.completedAt=new Date().toISOString();else delete job.completedAt;
-      appendPlanReport(state,'edit','Job status · '+job.title,[before],[job],{},{details:'Status: '+status+'. No stock changes.'});commit(state);return true;
+      appendPlanReport(state,'edit','Job status · '+job.title,[before],[job],{},{details:'Status: '+status+'. No stock changes.'});commit(state);return result();
     },
     reportCompleteJobs(originals){
       const state=readState();
@@ -866,7 +867,7 @@ window.cncStockGeometry = (() => {
       const state=readState(),item=state.cuts[cutIndex(state.cuts,original)];return api.reportSaveCut({...item,priority},original,{});
     },
     reportReopenCut(original) {
-      const state=readState(),item=state.cuts[cutIndex(state.cuts,original)];if(!item.completed)throw new Error('This cut is already pending.');return api.reportSaveCut({...item,completed:false},original,{});
+      const state=readState(),item=state.cuts[cutIndex(state.cuts,original)];if(!item.completed)throw new Error('This cut is already pending.');return api.reportSetJobStatus(original,'queued');
     },
     reportDeleteCut(original,meta) {
       const state=readState(),index=cutIndex(state.cuts,original),before={...state.cuts[index]},anchor=row=>row?{key:row.id,version:row.version}:null;

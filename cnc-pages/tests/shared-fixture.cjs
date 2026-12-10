@@ -6,6 +6,17 @@ async function fixture(){
  const fetchImpl=async(url,options={})=>{
   const u=new URL(url),method=options.method||'GET';
   if(u.pathname.endsWith('/rpc/cnc_track_drawing_download')){if(downloadFailure){downloadFailure=false;return Response.json({error:'Counter unavailable'},{status:503});}const {p_job_id,p_drawing_id}=JSON.parse(options.body),key=JSON.stringify([p_job_id,p_drawing_id]),old=downloads.get(key);downloads.set(key,{job_id:p_job_id,drawing_id:p_drawing_id,download_count:(old?.download_count||0)+1,last_download_at:new Date().toISOString()});return new Response('null');}
+  if(u.pathname.endsWith('/rpc/cnc_set_job_status')){
+   const {p_job_id,p_expected_version,p_status,p_reopen}=JSON.parse(options.body);
+   let raw=JSON.stringify(state.data),changed=false;
+   const database=createDatabase({crypto:webcrypto,sessions:new Map(),read:()=>raw,write:value=>{raw=value;changed=true;}});
+   try{
+    const original={id:p_job_id,version:p_expected_version};
+    const updated=p_reopen?await database.call('reportReopenCut',original):await database.call('reportSetJobStatus',original,p_status);
+    if(changed)state={revision:state.revision+1,data:JSON.parse(raw)};
+    return Response.json(updated);
+   }catch(error){return Response.json({error:error.message});}
+  }
   if(u.pathname.endsWith('/rpc/cnc_download_and_start_job')){
    if(downloadHook){const hook=downloadHook;downloadHook=null;await hook();}
    if(downloadFailure){downloadFailure=false;return Response.json({error:'Counter unavailable'},{status:503});}

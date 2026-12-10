@@ -2,6 +2,10 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.3
+
+- Start, return to queue and reopen use a targeted database transaction and refresh just the job status in the workspace. Admin undo and stale-edit checks are preserved.
+
 ## 1.17.2
 
 - Moved the status controls directly below the Job Queue title and open the queue at the top.

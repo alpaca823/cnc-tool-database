@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.17.3",
+    "notes": [
+      "Starting and reopening jobs update the queue without reloading the workspace."
+    ]
+  },
+  {
     "version": "1.17.2",
     "notes": [
       "Job status counts appear directly under the Job Queue title, including on phones."

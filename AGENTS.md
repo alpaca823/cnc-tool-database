@@ -62,3 +62,5 @@ Mobile layout: Settings offers Comfortable (larger mobile touch targets) and Cla
 Repeated drawing cuts on a single shaped remnant update its existing record and footprint. Hide exhausted cut-source entries proven by unchanged cut history from Materials/Inventory/alerts; retain their records in backups for undo. Never hide unrelated out-of-stock entries or delete shop history. Multiple identical sheets still split a newly cut remnant from uncut stock.
 
 Successful job Download-button requests move queued jobs to In process, with logged admin undo. Previews/background reads and failures do not start jobs; Done jobs remain Done. Shared count/status changes must use the private atomic download-start RPC; repeated downloads count without changing inventory revision. Offline downloads start local jobs without analytics. Always show all three stage counters in Job Queue and Dashboard on both mobile layouts, including empty stages.
+
+Keep shared job status changes on the service-only transaction in `cnc-pages/supabase/job-status.sql`. Return the saved status fields, preserve stale-edit checks and atomic undo history, and update the queue without reloading inventory.

@@ -560,8 +560,26 @@
 
   async function wsPublicCutAction(name,...args) {
     if(adminBusy)return;setBusy(true);
-    try {await rpc(name,...args);await refreshWorkspaceData();}
-    catch(error){el('adminStatus').textContent=message(error);}finally{setBusy(false);}
+    const statusChange=name==='reportSetJobStatus'||name==='reportReopenCut';
+    if(statusChange)el('jobWorkflowStatus').textContent='Saving job status…';
+    try {
+      const updated=await rpc(name,...args);
+      const job=statusChange&&wsCuts.find(item=>item.id===updated?.id);
+      if(job){
+        ++wsDataRevision;
+        Object.assign(job,updated);
+        if(!job.completedAt)delete job.completedAt;
+        jobSelections.delete(job.id);
+        el('jobWorkflowStatus').textContent='';
+      }else await refreshWorkspaceData();
+    }catch(error){
+      el('adminStatus').textContent=message(error);
+      if(statusChange)el('jobWorkflowStatus').textContent=message(error);
+    }finally{
+      setBusy(false);
+      if(statusChange){wsRenderDashboardCuts();wsRenderCuts();}
+    }
+
   }
   function wsRenderDashboardCuts() {
     jobRenderStageHeaders();const pending=wsCuts.filter(item=>!item.completed);el('dashboardCuts').replaceChildren();el('dashboardCutCount').textContent=pending.length+' to do · '+wsCuts.filter(item=>item.completed).length+' completed · Planned cutting order';
