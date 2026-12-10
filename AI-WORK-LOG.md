@@ -95,8 +95,9 @@ Copy this format for a new task:
 
 ## 2026-12-10 — Faster job status changes
 - Version: 1.17.3
-- Status: In progress
+- Status: Complete
 - Requested: Reduce the wait for Start job and Reopen.
 - Changed: Start, return to queue and reopen use one service-only database call and update just the saved job status in the browser. Stock, undo and stale-version checks are preserved.
-- Verification: 38 backend checks and the both-edition workflow browser test passed. Verified one browser request per action, SQL rollback, stale rejection, undo snapshot and restricted permissions. Live API rejected nonexistent jobs. Build and whitespace passed.
-- Deployment: SQL function and API v34 are live. Website publication pending.
+- Verification: 38 backend checks and the both-edition workflow browser test passed. Verified one browser request per action, SQL rollback, stale rejection, undo snapshot and restricted permissions. Live API rejected nonexistent jobs. Download-start and public planning/undo browser regressions passed. Build and whitespace passed.
+- Deployment: SQL function and API v34 are live. Pages run 48579927532 passed and public v1.17.3 HTML matched the build.
+- Packages: Local, Pages and source archives built and verified.
