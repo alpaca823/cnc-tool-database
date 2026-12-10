@@ -1,6 +1,6 @@
 // Shared data/auth rules are generated from the canonical offline backend.
 export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=crypto,now=()=>Date.now()}={}) {
-  const actions=new Set(['reportSetJobStatus','reportCompleteJobs','downloadCutDrawing','adminListDrawingDownloads','submitFeedback','adminListFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','getCutDrawings','getCutDrawing','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','trackVisit','getVisitorStats','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminListReports','adminUndoReport','adminSetCutPriority','adminMoveCut','getCuts','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','getNotes','adminSaveNote','adminDeleteNote','getWorkspaceData','getMills','getMaterials','getRawMaterials','getDashboard','getOptions','getSettings','adminLogin','adminLogout','adminListSettings','adminListMaterials','adminListAccounts','adminListPasswords','adminAddAccount','adminUpdateAccount','adminDeleteAccount','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminChangePassword','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveMaterial','adminDeleteMaterial','adminSaveRawMaterial','adminDeleteRawMaterial','adminSaveSetting','adminDeleteSetting','adminExportBackup','adminPortableData','adminImportBackup']);
+  const actions=new Set(['getWorkspaceSnapshot','adminGetSettingsPanel','adminGetWorkspacePanels','reportSetJobStatus','reportCompleteJobs','downloadCutDrawing','adminListDrawingDownloads','submitFeedback','adminListFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','getCutDrawings','getCutDrawing','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','trackVisit','getVisitorStats','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminListReports','adminUndoReport','adminSetCutPriority','adminMoveCut','getCuts','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','getNotes','adminSaveNote','adminDeleteNote','getWorkspaceData','getMills','getMaterials','getRawMaterials','getDashboard','getOptions','getSettings','adminLogin','adminLogout','adminListSettings','adminListMaterials','adminListAccounts','adminListPasswords','adminAddAccount','adminUpdateAccount','adminDeleteAccount','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminChangePassword','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveMaterial','adminDeleteMaterial','adminSaveRawMaterial','adminDeleteRawMaterial','adminSaveSetting','adminDeleteSetting','adminExportBackup','adminPortableData','adminImportBackup']);
   return async request=>{
     const origin=request.headers.get('origin')||'';
     const allowed=new Set(String(env.origins||'').split(',').map(s=>s.trim()).filter(Boolean));
@@ -41,6 +41,13 @@ export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=cry
         if(value?.error)throw new Error(value.error);
         return reply({ok:true,value});
       }
+      if(name==='getWorkspaceSnapshot') {
+        if(args.length>1||(args.length===1&&(!Number.isSafeInteger(args[0])||args[0]<0)))throw new Error('Invalid workspace revision.');
+        if(args.length){
+          const [current]=await rest('cnc_state?id=eq.main&select=revision');
+          if(current?.revision===args[0])return reply({ok:true,value:{revision:current.revision,unchanged:true}});
+        }
+      }
       const rows=await rest('cnc_state?id=eq.main&select=revision,data');
       if(!rows?.length)throw new Error('Run the supplied schema.sql in Supabase before opening the app.');
       const saved=rows[0],sessions=new Map();
@@ -69,9 +76,24 @@ export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=cry
         const cuts=await database.call('getCuts'),keys=new Set(cuts.flatMap(job=>job.drawingIds.map(id=>JSON.stringify([job.id,id]))));
         const rows=await rest('rpc/cnc_get_drawing_downloads',{method:'POST',body:'{}'});
         return reply({ok:true,value:rows.filter(row=>keys.has(JSON.stringify([row.job_id,row.drawing_id])))});
-      } else if(name==='getWorkspaceData') {
+      } else if(name==='adminGetSettingsPanel') {
+        const [settings,materials,passwords,accounts]=await Promise.all(['adminListSettings','adminListMaterials','adminListPasswords','adminListAccounts'].map(action=>database.call(action,...args)));
+        value={settings,materials,passwords,accounts};
+      } else if(name==='adminGetWorkspacePanels') {
+        const [reports,feedback]=await Promise.all(['adminListReports','adminListFeedback'].map(action=>database.call(action,...args)));
+        const cuts=await database.call('getCuts');
+        const keys=new Set(cuts.flatMap(job=>job.drawingIds.map(id=>JSON.stringify([job.id,id]))));
+        let downloads;
+        try{downloads=(await rest('rpc/cnc_get_drawing_downloads',{method:'POST',body:'{}'})).filter(row=>keys.has(JSON.stringify([row.job_id,row.drawing_id])));}
+        catch(error){downloads={error:error.message};}
+        value={reports,feedback,downloads};
+      } else if(name==='getWorkspaceData'||name==='getWorkspaceSnapshot') {
         const [mills,materials,dashboard,rawMaterials,notes,cuts,drawings]=await Promise.all(['getMills','getMaterials','getDashboard','getRawMaterials','getNotes','getCuts','getCutDrawings'].map(action=>database.call(action)));
         value={mills,materials,dashboard,rawMaterials,notes,cuts,drawings};
+        if(name==='getWorkspaceSnapshot'){
+          value.options=await database.call('getOptions');
+          value={revision:saved.revision+(changed?1:0),data:value};
+        }
       } else value=await database.call(name,...args);
       if(changed){
         const updated=await rest('cnc_state?id=eq.main&revision=eq.'+saved.revision+'&select=id',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({revision:saved.revision+1,data:JSON.parse(storage)})});

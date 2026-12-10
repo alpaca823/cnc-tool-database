@@ -54,3 +54,5 @@ Successful job Download-button requests move queued jobs to In process, with log
 Performance: shared engines cache validation only within one request, keyed by the raw saved state and invalidated by changes. Never share that cache across requests/admin sessions or enable it for offline storage. Save PATCH requests must keep revision checks and `select=id` to avoid returning the full database. Download-start merges only its job/report in SQL; no attachment payload is uploaded. Run `node cnc-pages/tests/performance.bench.cjs` for an isolated synthetic benchmark. Larger future gains require separating attachments from the main state record.
 
 Apply `supabase/job-status.sql` before deploying v1.17.3 to an existing project. Start, return to queue and reopen use one service-only transaction and return status fields only. Keep revision checks and the undo report in that transaction.
+
+The shared browser uses `getWorkspaceSnapshot` to recheck the public data revision after a short cache window. Changed data is fetched normally. Grouped admin reads are authorized by the same session checks as their individual endpoints.

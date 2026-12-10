@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.17.4",
+    "notes": [
+      "Tab changes and search redraw only the open page.",
+      "Shared workspace refreshes reuse unchanged data, and admin panels load in fewer requests."
+    ]
+  },
+  {
     "version": "1.17.3",
     "notes": [
       "Starting and reopening jobs update the queue without reloading the workspace."

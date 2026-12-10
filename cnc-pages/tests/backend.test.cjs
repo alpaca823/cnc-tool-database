@@ -468,3 +468,25 @@ test('download auto-start is undoable, leaves done jobs done and rejects a stale
  let reports=await f.ok('adminListReports',token);await f.ok('adminUndoReport',token,reports[0]);assert.equal((await f.ok('getCuts'))[0].inProcess,false);assert.equal(f.getDownloadStats()[0].download_count,1);
  job=(await f.ok('getCuts'))[0];await f.ok('reportCompleteJobs',[job]);current=(await f.ok('getCuts'))[0];const state=structuredClone(f.getState());await f.ok('downloadCutDrawing',job.id,id);assert.deepEqual(f.getState(),state);assert.equal((await f.ok('getCuts'))[0].completedAt,current.completedAt);
 });
+
+test('public revision revalidation and grouped admin reads preserve freshness and privacy',async()=>{
+ const f=await fixture();
+ const first=await f.ok('getWorkspaceSnapshot');
+ assert.ok(Array.isArray(first.data.options));
+ assert.deepEqual(await f.ok('getWorkspaceSnapshot',first.revision),{revision:first.revision,unchanged:true});
+ const {token}=await f.ok('adminLogin','admin','Feds201');
+ for(const action of ['adminGetSettingsPanel','adminGetWorkspacePanels'])assert.equal((await f.call(action,'forged')).ok,false);
+ await f.ok('adminSaveMaterial',token,{name:'Revision fixture'},null);
+ const latest=await f.ok('getWorkspaceSnapshot',first.revision);
+ assert.ok(latest.revision>first.revision);
+ assert.equal(latest.data.materials[0].name,'Revision fixture');
+ assert.equal('auth' in latest.data,false);
+ assert.equal('feedback' in latest.data,false);
+ await f.ok('submitFeedback',{message:'Private fixture'});
+ const admin=await f.ok('adminGetWorkspacePanels',token);
+ assert.equal(admin.feedback[0].message,'Private fixture');
+ assert.deepEqual(admin.downloads,[]);
+ const settings=await f.ok('adminGetSettingsPanel',token);
+ assert.deepEqual(Object.keys(settings).sort(),['accounts','materials','passwords','settings']);
+ assert.ok(settings.passwords.every(row=>!('hash' in row)&&!('salt' in row)));
+});

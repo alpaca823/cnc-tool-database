@@ -251,7 +251,7 @@
     const previousMill = el('mill').value, previousMaterial = el('material').value;
     clearResult(); el('status').textContent = 'Loading mills…'; el('mill').disabled = true; el('material').disabled = true; el('show').disabled = true;
     try {
-      const data = await rpc('getOptions'); if (request !== optionsRevision) return;
+      const data = localDatabase().kind==='shared' ? (await localDatabase().workspaceData()).options : await rpc('getOptions'); if (request !== optionsRevision) return;
       options = data; fill(el('mill'), data.map(x => x.mill), 'Select mill number');
       if (data.some(x => x.mill === previousMill)) el('mill').value = previousMill;
       el('mill').disabled = !data.length; millChanged(previousMaterial);
@@ -437,7 +437,9 @@
     finally {if (token === active) setBusy(false);}
   }
   async function fetchSettings(active) {
-    const [items, materials, passwords, accounts] = await Promise.all([rpc('adminListSettings', active),rpc('adminListMaterials', active),rpc('adminListPasswords', active),rpc('adminListAccounts', active)]);
+    const [items, materials, passwords, accounts] = localDatabase().kind==='shared'
+      ? await rpc('adminGetSettingsPanel',active).then(panel=>[panel.settings,panel.materials,panel.passwords,panel.accounts])
+      : await Promise.all([rpc('adminListSettings', active),rpc('adminListMaterials', active),rpc('adminListPasswords', active),rpc('adminListAccounts', active)]);
     if (token === active) {renderMaterials(materials); renderSettings(items); renderPasswords(passwords); renderAccounts(accounts); await refreshWorkspaceData();}
   }
   async function refreshSettings() {
@@ -676,8 +678,7 @@
     el('loginFields').disabled = true;
     try {
       await localDatabase().ready;
-      await loadOptions();
-      await refreshWorkspaceData();
+      await Promise.all([loadOptions(),refreshWorkspaceData()]);
       el('loginFields').disabled = false;
     } catch (error) {
       const text = message(error);

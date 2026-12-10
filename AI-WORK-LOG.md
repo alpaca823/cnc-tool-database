@@ -101,3 +101,11 @@ Copy this format for a new task:
 - Verification: 38 backend checks and the both-edition workflow browser test passed. Verified one browser request per action, SQL rollback, stale rejection, undo snapshot and restricted permissions. Live API rejected nonexistent jobs. Download-start and public planning/undo browser regressions passed. Build and whitespace passed.
 - Deployment: SQL function and API v34 are live. Pages run 48579927532 passed and public v1.17.3 HTML matched the build.
 - Packages: Local, Pages and source archives built and verified.
+
+## 2026-12-10 — Workspace-wide responsiveness
+- Version: 1.17.4
+- Status: In progress
+- Requested: Make the website more responsive across screens.
+- Changed: Active-page navigation and search rendering, shared workspace/feeds startup snapshot, revision-only reuse of unchanged public data, background reads outside the write queue, and grouped protected admin panel reads.
+- Verification: 39 backend cases and the final shared browser integration passed. Live API served a 53-byte unchanged response versus 657,226 bytes for the full snapshot in one check. Invalid sessions were rejected by both grouped admin routes. Broad verification is running.
+- Deployment: API v35 is deployed and checked. Website publication pending.

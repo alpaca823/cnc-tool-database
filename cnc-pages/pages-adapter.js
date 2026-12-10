@@ -2,7 +2,7 @@
 (()=>{
  'use strict';
  const config=window.CNC_CONFIG||{},url=String(config.supabaseUrl||'').replace(/\/$/,''),key=config.publicKey||'';
- let queue=Promise.resolve(),cached=null,expires=0,pending=null,visitPromise=null,visitSession=null;
+ let queue=Promise.resolve(),cached=null,expires=0,pending=null,cacheGeneration=0,visitPromise=null,visitSession=null;
  const configured=/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)&&!!key;
  const ready=configured?Promise.resolve():Promise.reject(new Error('The shared inventory database has not been connected yet. The site owner needs to finish setup.'));
  ready.catch(()=>{});
@@ -31,11 +31,30 @@
    return visitPromise;
   },
   visitorStats(){return ready.then(()=>invoke('getVisitorStats',[]));},
-  async call(name,...args){await ready;const value=await enqueue(name,args);if(name==='downloadCutDrawing'||name.startsWith('report')||name.startsWith('admin')&&!['adminLogin','adminLogout','adminListSettings','adminListMaterials','adminListAccounts','adminListPasswords','adminListReports','adminListDrawingDownloads','adminExportBackup','adminPortableData'].includes(name)){cached=null;expires=0;}return value;},
+  async call(name,...args){
+   await ready;
+   const value=await enqueue(name,args);
+   if(name==='downloadCutDrawing'||name.startsWith('report')||name==='submitFeedback'||name.startsWith('admin')&&!['adminLogin','adminLogout','adminListSettings','adminListMaterials','adminListAccounts','adminListPasswords','adminListReports','adminListFeedback','adminListDrawingDownloads','adminGetSettingsPanel','adminGetWorkspacePanels','adminExportBackup','adminPortableData'].includes(name)){
+    cached=null;expires=0;cacheGeneration++;
+   }
+   return value;
+  },
   workspaceData(){
-   if(cached&&Date.now()<expires)return Promise.resolve(cached);
-   if(!pending)pending=ready.then(()=>enqueue('getWorkspaceData',[])).then(value=>{cached=value;expires=Date.now()+5000;return value;}).finally(()=>{pending=null;});
-   return pending;
+   if(cached&&Date.now()<expires)return Promise.resolve(cached.data);
+   const generation=cacheGeneration;
+   if(pending?.generation===generation)return pending.promise;
+   const entry={generation,promise:null};
+   // Wait for writes already queued. A workspace read never blocks a later write.
+   entry.promise=ready.then(()=>queue).then(async()=>{
+    const previous=cached;
+    const snapshot=await invoke('getWorkspaceSnapshot',previous?[previous.revision]:[]);
+    if(generation!==cacheGeneration)return this.workspaceData();
+    cached=snapshot.unchanged?previous:snapshot;
+    expires=Date.now()+5000;
+    return cached.data;
+   }).finally(()=>{if(pending===entry)pending=null;});
+   pending=entry;
+   return entry.promise;
   },
   offlineTemplate(){return JSON.parse(document.getElementById('cncOfflineTemplate').textContent);}
  });

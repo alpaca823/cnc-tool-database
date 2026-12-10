@@ -1,3 +1,7 @@
+# v1.17.4 validation
+
+All 39 backend cases passed. The shared browser check confirmed one initial snapshot for workspace and feed choices, grouped admin reads, and visibility of changes in another browser. Live API v35 returned 53 bytes for an unchanged revision and 657,226 bytes for the full snapshot in one read-only check. Observed times were 0.551 s and 1.612 s respectively. Both grouped admin routes rejected invalid sessions.
+
 # v1.17.3 validation
 
 38 backend checks passed. Both editions passed the Job Queue workflow check. Shared browser tests confirm one request and no workspace reload for Start job and Reopen. The SQL probe verified starting, completing, reopening, stale rejection and the undo snapshot. It was rolled back, and browser roles lack execute access. Live API v34 safely rejected nonexistent jobs for both actions.

@@ -2,6 +2,10 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.4
+
+- Reduced navigation and search redraws to the active page. Shared workspace refreshes check a database revision before reloading unchanged data and no longer hold up later saves. Admin panel reads are batched and keep their existing access checks.
+
 ## 1.17.3
 
 - Start, return to queue and reopen use a targeted database transaction and refresh just the job status in the workspace. Admin undo and stale-edit checks are preserved.

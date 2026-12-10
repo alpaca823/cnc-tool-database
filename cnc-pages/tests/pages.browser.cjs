@@ -39,7 +39,7 @@ const {fixture}=require('./shared-fixture.cjs');
   const reader=await open();await reader.waitForFunction(()=>!document.getElementById('loginFields').disabled);
   await reader.locator('.nav-button[data-page=materials]').click();await reader.getByRole('heading',{name:'Shared aluminum',exact:true}).first().waitFor();
   assert.equal(await reader.locator('#manageMaterials').isVisible(),false);assert.equal(await reader.evaluate(()=>localStorage.getItem('cnc-tool-database-v1')),null);
-  assert.ok(requests.includes('getWorkspaceData'));assert.ok(!requests.includes('getMills'),'Workspace loads in one bulk request');
+  assert.ok(requests.includes('getWorkspaceSnapshot'));assert.ok(!requests.includes('getMills')&&!requests.includes('getOptions'),'Workspace and feed options load together');assert.ok(requests.includes('adminGetSettingsPanel')&&requests.includes('adminGetWorkspacePanels'));
   const missing=await open(false);await missing.locator('.app-main > aside').filter({hasText:'not connected yet'}).waitFor();
   assert.equal(await missing.locator('#loginFields').evaluate(e=>e.disabled),true);
   assert.deepEqual(errors,[]);

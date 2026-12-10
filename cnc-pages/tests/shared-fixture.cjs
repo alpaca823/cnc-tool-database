@@ -32,7 +32,7 @@ async function fixture(){
   if(u.pathname.endsWith('/rpc/cnc_track_visit')){visits.add(JSON.parse(options.body).p_session_hash);return Response.json({today:visits.size,total:visits.size,timezone:'America/New_York'});}
   if(u.pathname.endsWith('/rpc/cnc_get_visitor_stats'))return Response.json({today:visits.size,total:visits.size,timezone:'America/New_York'});
   if(u.pathname.endsWith('/cnc_state')){
-   if(method==='GET')return Response.json([structuredClone(state)]);
+   if(method==='GET')return Response.json([u.searchParams.get('select')==='revision'?{revision:state.revision}:structuredClone(state)]);
    if(method==='PATCH'){
     if(conflict){conflict=false;return Response.json([]);}
     if(u.searchParams.get('revision')!=='eq.'+state.revision)return Response.json([]);

@@ -53,9 +53,9 @@
     el('globalSearch').disabled = page === 'dashboard' || page === 'settings' || page === 'whats-new' || page === 'placement';
     el('globalSearch').placeholder = page === 'mills' ? 'Search mill numbers, names, types…' : page === 'inventory' ? 'Search mills, materials, or sizes…' : page === 'materials' ? 'Search materials, sheet sizes, or locations…' : 'Search this workspace…';
     el('sidebar').classList.remove('mobile-open'); el('menuToggle').setAttribute('aria-expanded','false');
-    wsRenderAll();
+    wsRenderActivePage();
     if (enteringQueue) window.scrollTo({top:0,behavior:'instant'});
-    if (window.cncLocal) refreshWorkspaceData().catch(error => {el('adminStatus').textContent = message(error);});
+    if (window.cncLocal) refreshWorkspaceData({includeAdmin:page==='settings'||page==='cuts'}).catch(error => {el('adminStatus').textContent = message(error);});
   }
   function wsRequestLogin(after) {
     if (token) {if (typeof after === 'function') after(); return;}
@@ -79,13 +79,25 @@
     el('rawMaterialEditor').hidden = !signedIn || !wsRawEditorOpen;
     wsRenderAll();
   }
-  async function refreshWorkspaceData() {
-    const revision = ++wsDataRevision;
+  let wsRenderedSnapshot=null;
+  async function refreshWorkspaceData({includeAdmin=true}={}) {
+    const revision = ++wsDataRevision, reportToken=token;
     const data = typeof localDatabase().workspaceData === 'function' ? await localDatabase().workspaceData() : null;
     const [mills,materials,dashboard,rawMaterials,notes,cuts,drawings] = data ? [data.mills,data.materials,data.dashboard,data.rawMaterials,data.notes || [],data.cuts || [],data.drawings || []] : await Promise.all([rpc('getMills'),rpc('getMaterials'),rpc('getDashboard'),rpc('getRawMaterials'),rpc('getNotes'),rpc('getCuts'),rpc('getCutDrawings')]);
-    const reportToken=token;const [reports,feedback,downloads]=reportToken?await Promise.all([rpc('adminListReports',reportToken),rpc('adminListFeedback',reportToken),localDatabase().kind==='shared'?rpc('adminListDrawingDownloads',reportToken).catch(error=>({error:message(error)})):null]):[[],[],null];
+    if(revision!==wsDataRevision||token!==reportToken)return;
+    const privatePanels=includeAdmin&&reportToken;
+    const [reports,feedback,downloads]=!privatePanels?[[],[],null]:localDatabase().kind==='shared'
+      ? await rpc('adminGetWorkspacePanels',reportToken).then(panel=>[panel.reports,panel.feedback,panel.downloads])
+      : await Promise.all([rpc('adminListReports',reportToken),rpc('adminListFeedback',reportToken),null]);
     if (revision !== wsDataRevision || token!==reportToken) return;
-    wsReports=reports;feedbackRows=feedback;drawingDownloadError=downloads?.error||'';drawingDownloadStats=Array.isArray(downloads)?downloads:null;
+    if(privatePanels){
+      wsReports=reports;feedbackRows=feedback;drawingDownloadError=downloads?.error||'';drawingDownloadStats=Array.isArray(downloads)?downloads:null;
+    }
+    if(data&&data===wsRenderedSnapshot){
+      if(privatePanels){wsRenderReports();feedbackRender();renderDrawingDownloads();}
+      return;
+    }
+    wsRenderedSnapshot=data;
     wsDrawingFiles = drawings; wsCuts = cuts; wsNotes = notes; wsMills = mills; wsMaterials = materials; wsDashboard = dashboard; wsRawMaterials = rawMaterials.filter(row=>!row.archivedCutSource);
     el('sheetSyncStatus').textContent = dashboard.sheetSyncWarning || ''; el('sheetSyncStatus').hidden = !dashboard.sheetSyncWarning;
     if (wsSelectedMill && !mills.some(item => item.number === wsSelectedMill)) wsSelectedMill = '';
@@ -245,6 +257,19 @@
     }
     document.querySelectorAll('#settingList > article').forEach(card => card.hidden = !!query && !card.textContent.toLowerCase().includes(query));
   }
+  function wsRenderActivePage() {
+    switch(wsPage){
+      case 'dashboard': wsRenderDashboard(); break;
+      case 'feeds': wsFilterFeeds(); break;
+      case 'mills': wsRenderMills(); break;
+      case 'inventory': wsRenderInventory(); wsRenderInventoryMaterials(); break;
+      case 'materials': wsRenderMaterials(); wsRenderRawMaterials(); break;
+      case 'notes': wsRenderNotes(); break;
+      case 'cuts': wsRenderCuts(); renderDrawingDownloads(); break;
+      case 'settings': wsRenderReports(); feedbackRender(); break;
+      case 'placement': betaRefresh(); break;
+    }
+  }
   function wsRenderAll() {wsRefreshStockPreview();betaRefresh();wsRenderDashboard(); wsRenderMills(); wsRenderInventory(); wsRenderInventoryMaterials(); wsRenderMaterials(); wsRenderRawMaterials(); wsRenderNotes(); wsRenderCuts(); wsRenderReports(); feedbackRender();renderDrawingDownloads(); wsFilterFeeds();}
   function wsShowMillPhoto() {
     const img = el('millImagePreview'); img.hidden = !wsMillPhoto; el('removeMillImage').hidden = !wsMillPhoto;
@@ -291,7 +316,7 @@
     document.querySelectorAll('[data-login]').forEach(button => button.addEventListener('click',() => wsRequestLogin()));
     el('closeLogin').addEventListener('click',() => {if (!loginBusy) {wsAfterLogin = null; wsCloseLogin();}});
     el('menuToggle').addEventListener('click',() => {const open = el('sidebar').classList.toggle('mobile-open'); el('menuToggle').setAttribute('aria-expanded',String(open));});
-    el('globalSearch').addEventListener('input',wsRenderAll);
+    el('globalSearch').addEventListener('input',wsRenderActivePage);
     window.addEventListener('keydown',event => {if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {event.preventDefault(); el('globalSearch').focus(); el('globalSearch').select();} if (event.key === 'Escape' && !loginBusy) {wsCloseLogin(); el('sidebar').classList.remove('mobile-open'); el('menuToggle').setAttribute('aria-expanded','false');}});
     el('addInventoryStock').addEventListener('click',()=>wsOpenRawMaterial(null));
     el('addMill').addEventListener('click',() => wsOpenMill(null));
