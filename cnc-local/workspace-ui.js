@@ -38,13 +38,13 @@
   }
   function wsRevealSection(id,focusId) {
     const section=el(id);
-    if(!section)return;
-    requestAnimationFrame(()=>{
-      if(!section.getClientRects().length)return;
-      section.classList.add('scroll-destination');
-      if(focusId&&!matchMedia('(pointer: coarse)').matches)el(focusId)?.focus({preventScroll:true});
-      section.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
-    });
+    if(!section?.getClientRects().length)return;
+    section.classList.add('scroll-destination');
+    if(focusId&&!matchMedia('(pointer: coarse)').matches)el(focusId)?.focus({preventScroll:true});
+    const bounds=section.getBoundingClientRect();
+    const topbar=document.querySelector('.app-topbar')?.getBoundingClientRect().bottom||0;
+    if(bounds.top>=topbar&&bounds.bottom<=innerHeight)return;
+    section.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
   }
   function wsGo(page) {
     if (page === 'raw-materials') page = 'materials';

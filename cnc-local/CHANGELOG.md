@@ -2,6 +2,10 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.6
+
+- Keep forms that are fully visible stationary and focus their first field immediately. Keep smooth scrolling for forms farther down the page.
+
 ## 1.17.5
 
 - Ask before starting a queued job from its drawing. Download only keeps the status and still records the private count.

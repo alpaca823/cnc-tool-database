@@ -113,8 +113,16 @@ Copy this format for a new task:
 
 ## 2026-12-10 — Drawing download choice and mobile controls
 - Version: 1.17.5
-- Status: In progress
+- Status: Superseded
 - Requested: Continue performance improvements, improve mobile controls, ask before starting a job on download, and animate the scroll to forms and sections opened by buttons.
 - Changed: Queued drawing downloads offer Start, Download only, and Cancel. Added smooth section reveals with reduced-motion support and larger mobile drawing controls. Download-only requests keep the workspace cache, drawing reads leave the write queue, and decoding, thumbnail loading and preflight caching reduce repeated work.
-- Verification: Both-edition prompt check passed for Cancel, Download only, and Download and start. Backend and build checks passed. A synthetic 4 MiB conversion measured 1,361 ms versus 62 ms median over five runs. Live API v36 confirmed preflight caching and rejected invalid download requests. Broad browser suite is running.
-- Deployment: Shared API v36 is deployed. Pages publication pending.
+- Verification: Both-edition prompt check passed for Cancel, Download only, and Download and start. Backend and build checks passed. A synthetic 4 MiB conversion measured 1,361 ms versus 62 ms median over five runs. Live API v36 confirmed preflight caching and rejected invalid download requests. Broad suite passed 46/47. The Notes browser check timed out during one run and passed on an isolated rerun. v1.17.6 addresses the scrolling race.
+- Deployment: Shared API v36 is deployed. Pages run 48665765455 succeeded and the live v1.17.5 HTML matched the build. Superseded by the follow-up before packaging.
+
+## 2026-12-10 — Form scrolling follow-up
+- Version: 1.17.6
+- Status: In progress
+- Requested: Preserve smooth scrolling when opening forms and their immediate usability.
+- Changed: Focus fields before moving the page. Keep fully visible forms stationary and scroll smoothly to offscreen forms.
+- Verification: The Notes and Job Queue workflow tests passed in both editions, including smooth and reduced-motion paths.
+- Deployment: Pages publication pending. Shared API v36 unchanged.

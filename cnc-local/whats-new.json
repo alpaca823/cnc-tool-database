@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.17.6",
+    "notes": [
+      "Forms already in view stay put. Forms farther down the page still scroll into view."
+    ]
+  },
+  {
     "version": "1.17.5",
     "notes": [
       "Choose whether to start a queued job when downloading its drawing.",

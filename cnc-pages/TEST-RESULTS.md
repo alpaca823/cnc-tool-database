@@ -1,3 +1,7 @@
+# v1.17.6 validation
+
+The Notes and Job Queue workflow browser tests passed in both editions. Add cut still scrolls to long queues, including the reduced-motion path. The v1.17.5 broad run passed 46/47 commands. Its Notes test timed out once and passed on rerun.
+
 # v1.17.5 validation
 
 Both editions passed the queued drawing prompt check for Cancel, Download only and Download and start at 390 px. Backend checks covered unchanged status and revision with a recorded count. Live API v36 confirmed preflight caching and safe rejection of invalid downloads. A synthetic 4 MiB decode took a median 62 ms versus 1,361 ms across five runs.
