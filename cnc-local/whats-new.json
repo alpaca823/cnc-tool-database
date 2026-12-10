@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.17.1",
+    "notes": [
+      "Successful drawing downloads move queued jobs to In process.",
+      "Job status counters stay visible in mobile Job Queue and Dashboard.",
+      "Reduced repeated server parsing and save-response size for faster loading and saving."
+    ]
+  },
+  {
     "version": "1.17.0",
     "notes": [
       "Jobs have In queue/In process/Done stages, bulk completion and timesheet CSV export.",

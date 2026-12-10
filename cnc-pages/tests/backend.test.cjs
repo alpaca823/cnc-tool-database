@@ -338,10 +338,10 @@ test('download requests count by job/drawing only on success; private stats neve
  const state=structuredClone(f.getState());assert.deepEqual(await f.ok('adminListDrawingDownloads',token),[]);
  await f.ok('getCutDrawing',id);await f.ok('getCutDrawings');await f.ok('getWorkspaceData');assert.deepEqual(f.getDownloadStats(),[]);
  for(const args of [[jobs[0].id,'missing'],[jobs[0].id,jobs[1].drawingIds[1]],['missing',id],[jobs[0].id],[null,id],[jobs[0].id,id,'extra']])assert.equal((await f.call('downloadCutDrawing',...args)).ok,false);
- assert.deepEqual(f.getDownloadStats(),[]);f.failDownload();assert.equal((await f.call('downloadCutDrawing',jobs[0].id,id)).ok,false);assert.deepEqual(f.getDownloadStats(),[]);
+ assert.deepEqual(f.getDownloadStats(),[]);f.failDownload();assert.equal((await f.call('downloadCutDrawing',jobs[0].id,id)).ok,false);assert.deepEqual(f.getDownloadStats(),[]);assert.deepEqual(f.getState(),state,'Failed requests must not start jobs');
  const file=await f.ok('downloadCutDrawing',jobs[0].id,id);assert.deepEqual(file,await f.ok('getCutDrawing',id));assert.equal('download_count' in file,false);
  await Promise.all(Array.from({length:12},()=>f.ok('downloadCutDrawing',jobs[0].id,id)));await f.ok('downloadCutDrawing',jobs[1].id,id);const rows=await f.ok('adminListDrawingDownloads',token);assert.equal(rows.find(r=>r.job_id===jobs[0].id).download_count,13);assert.equal(rows.find(r=>r.job_id===jobs[1].id).download_count,1);assert.ok(rows.every(r=>Number.isFinite(Date.parse(r.last_download_at))));assert.deepEqual(Object.keys(rows[0]).sort(),['download_count','drawing_id','job_id','last_download_at']);
- assert.deepEqual(f.getState(),state,'Counters never save inventory or acquire its revision');
+ assert.equal(f.getState().revision,state.revision+2,'Only the first download for each queued job changes the inventory revision');assert.ok((await f.ok('getCuts')).every(job=>job.inProcess));
  for(const args of [[],['forged'],[token,'extra']])assert.equal((await f.call('adminListDrawingDownloads',...args)).ok,false);
  const workspace=await f.ok('getWorkspaceData'),backup=await f.ok('adminExportBackup',token),portable=await f.ok('adminPortableData',token);for(const value of [workspace,backup,portable])assert.equal(JSON.stringify(value).includes('download_count'),false);
  await f.ok('adminImportBackup',token,backup);assert.equal((await f.ok('adminListDrawingDownloads',token)).find(r=>r.job_id===jobs[0].id).download_count,13);
@@ -457,4 +457,14 @@ test('repeated single-remnant cuts update the same piece, hide obsolete cut sour
  await f.ok('reportShapeCut',remnant,[[3,0],[5,0],[5,2],[3,2]],{});rows=await f.ok('getRawMaterials');assert.equal(rows.length,count);assert.equal(rows.find(r=>r.id===remnant.id).cutouts.length,2);assert.equal(rows.find(r=>r.id===remnant.id).quantity,1);
  let report=(await f.ok('adminListReports',token))[0];assert.equal(report.leftover,undefined);const backup=await f.ok('adminExportBackup',token);await f.ok('adminImportBackup',token,backup);report=(await f.ok('adminListReports',token))[0];await f.ok('adminUndoReport',token,report);rows=await f.ok('getRawMaterials');assert.equal(rows.find(r=>r.id===remnant.id).cutouts.length,1);
  await f.ok('adminUndoReport',token,(await f.ok('adminListReports',token)).find(r=>!r.undone&&r.kind==='material'));rows=await f.ok('getRawMaterials');assert.equal(rows.length,1);assert.equal(rows[0].quantity,1);assert.equal(rows[0].archivedCutSource,undefined);
+});
+
+test('download auto-start is undoable, leaves done jobs done and rejects a stale job without counting',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201'),drawing={name:'start.pdf',type:'application/pdf',data:Buffer.from('%PDF-1.4\nStart').toString('base64')};
+ await f.ok('reportSaveCut',{title:'Download start',quantity:1,newDrawings:[drawing]},null,{});let job=(await f.ok('getCuts'))[0],id=job.drawingIds[0];
+ await f.ok('getCutDrawing',id);assert.equal((await f.ok('getCuts'))[0].inProcess,false);
+ f.beforeDownload(async()=>{await f.ok('reportSetCutPriority',job,'urgent');});assert.equal((await f.call('downloadCutDrawing',job.id,id)).ok,false);assert.equal(f.getDownloadStats().length,0);job=(await f.ok('getCuts'))[0];assert.equal(job.inProcess,false);assert.equal(job.priority,'urgent');
+ await f.ok('downloadCutDrawing',job.id,id);let current=(await f.ok('getCuts'))[0];assert.equal(current.inProcess,true);assert.equal(current.createdAt,job.createdAt);assert.equal(current.completedAt,undefined);
+ let reports=await f.ok('adminListReports',token);await f.ok('adminUndoReport',token,reports[0]);assert.equal((await f.ok('getCuts'))[0].inProcess,false);assert.equal(f.getDownloadStats()[0].download_count,1);
+ job=(await f.ok('getCuts'))[0];await f.ok('reportCompleteJobs',[job]);current=(await f.ok('getCuts'))[0];const state=structuredClone(f.getState());await f.ok('downloadCutDrawing',job.id,id);assert.deepEqual(f.getState(),state);assert.equal((await f.ok('getCuts'))[0].completedAt,current.completedAt);
 });

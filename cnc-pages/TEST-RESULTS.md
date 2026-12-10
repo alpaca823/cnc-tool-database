@@ -1,3 +1,13 @@
+# v1.17.1 validation
+
+38 backend cases passed, including queued-download starts, preview/background and failed-request exclusion, successful counts by job/drawing, stale-version rejection, admin undo, already-started revision stability and completed-job preservation. New both-edition browser checks passed for successful downloads and all three stage counters/filter buttons in Queue/Dashboard at 390 px in both Classic and Comfortable layouts, including empty stages. Broad run initially passed 45/46 commands; its drawing regression assumed no download audit event. Corrected its expected report counts and the both-edition recheck passed. All existing command coverage plus the new download/header checks is passing. Build and whitespace checks passed; Beta remains off.
+
+Production SQL probes ran as service_role inside a rolled-back transaction: count and queued-to-In-process transition commit together, counter failure rolls back status, repeated downloads leave status revision unchanged, stale requests fail, and zero probe counters remain. Browser roles cannot execute the new security-invoker function. Security/performance/health checks completed with no warnings. No real drawings were downloaded for tests.
+
+The isolated synthetic 5,596,020-byte state benchmark measured 8 validations/289 ms before and 1/41 ms after. These are parsing/validation timings on this test machine, not end-to-end site speed. Shared caches last one request and invalidate on raw-state changes; offline storage has no such cache. General saves request only row ID in responses; download-start sends only a job/report rather than attachment data. Large attachment storage in the shared state is still a remaining scaling limit.
+
+The specifically requested empty Lexan entry was removed with guarded quantity/version/revision checks; SQL verification confirmed every other data field unchanged. This was authorized shop maintenance, not a test.
+
 # v1.17.0 validation
 
 37 backend cases passed. Added coverage for public lifecycle transitions, server-set completion dates, atomic bulk completion/stale and duplicate rejection, untouched stock, backup/import, conflict-safe undo, prior in-process restoration after stock completion, repeated cuts updating a single remnant and undo restoring geometry. Obsolete cut-source rows are marked for display cleanup without deleting audit/backup records; unrelated out-of-stock rows remain visible.

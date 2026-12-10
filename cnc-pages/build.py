@@ -44,7 +44,11 @@ def build_pages():
  core=(ROOT/'cnc-local/stock-geometry.js').read_text()+'\n'+(ROOT/'cnc-local/local-core.js').read_text()
  if core.count('const sessions = new Map();')!=1:raise ValueError('Canonical session adapter changed')
  core=core.replace('const sessions = new Map();','const sessions = host.sessions;')
- engine='// GENERATED from cnc-local/local-core.js. Do not edit.\nexport function createDatabase(host) {\n const window={crypto:host.crypto};\n const localStorage={getItem:()=>host.read(),setItem:(_,value)=>host.write(value)};\n const navigator={};\n const document={getElementById:()=>null};\n'+core+'\nreturn window.cncLocal;\n}\n'
+ if core.count('const raw = storageRead();')!=1 or core.count('const state = validateState(saved);')!=1:raise ValueError('Request snapshot cache markers changed')
+ core=core.replace('const raw = storageRead();','const raw = storageRead();if(requestSnapshot?.raw===raw)return requestSnapshot.state;')
+ core=core.replace('const state = validateState(saved);','const state = validateState(saved);requestSnapshot={raw,state};')
+
+ engine='// GENERATED from cnc-local/local-core.js. Do not edit.\nexport function createDatabase(host) {\n let requestSnapshot=null;\n const window={crypto:host.crypto};\n const localStorage={getItem:()=>host.read(),setItem:(_,value)=>host.write(value)};\n const navigator={};\n const document={getElementById:()=>null};\n'+core+'\nreturn window.cncLocal;\n}\n'
  (ROOT/'cnc-pages/supabase/functions/cnc-api/engine.mjs').write_text(engine)
  print('Built GitHub Pages frontend and shared canonical backend')
 

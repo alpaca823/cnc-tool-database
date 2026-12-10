@@ -446,6 +446,7 @@
       return Number(a.completed)-Number(b.completed)||(priorityFirst?rank[a.priority]-rank[b.priority]:0);
     });
     el('cutList').replaceChildren();el('cutsEmpty').hidden=cuts.length>0;
+    jobRenderStageHeaders();
     el('cutCount').textContent=wsCuts.filter(item=>!item.completed&&!item.inProcess).length+' in queue · '+wsCuts.filter(item=>!item.completed&&item.inProcess).length+' in process · '+wsCuts.filter(item=>item.completed).length+' done';
     const statusRank=item=>item.completed?2:item.inProcess?1:0;cuts.sort((a,b)=>statusRank(a)-statusRank(b));let lastGroup=-1;
     jobRenderWorkflowControls(cuts);
@@ -561,7 +562,7 @@
     catch(error){el('adminStatus').textContent=message(error);}finally{setBusy(false);}
   }
   function wsRenderDashboardCuts() {
-    const pending=wsCuts.filter(item=>!item.completed);el('dashboardCuts').replaceChildren();el('dashboardCutCount').textContent=pending.length+' to do · '+wsCuts.filter(item=>item.completed).length+' completed · Planned cutting order';
+    jobRenderStageHeaders();const pending=wsCuts.filter(item=>!item.completed);el('dashboardCuts').replaceChildren();el('dashboardCutCount').textContent=pending.length+' to do · '+wsCuts.filter(item=>item.completed).length+' completed · Planned cutting order';
     if(!pending.length)el('dashboardCuts').append(wsNode('p','No pending cuts. Add a cut to plan the next job.','empty-state'));
     pending.slice(0,6).forEach((item,index)=>{const row=wsNode('div',null,'dashboard-cut');row.append(wsNode('strong','#'+(index+1)+' · '+item.title),wsNode('span',wsPriorities[item.priority]||'Normal','badge priority-'+(item.priority||'normal')),wsNode('p','Quantity: '+item.quantity+(item.material?' · '+item.material:'')+' · Revision: '+(item.revisionNumber??1),'hint'),wsNode('span',item.inProcess?'In process':'In queue','badge'),wsButton(item.inProcess?'Return to queue':'Start job',()=>wsPublicCutAction('reportSetJobStatus',{id:item.id,version:item.version},item.inProcess?'queued':'in-process')),wsButton('Mark done',()=>wsReportDone(item)));jobAppendPartImage(row,item);wsAppendDrawings(row,item);el('dashboardCuts').append(row);});
   }
@@ -574,10 +575,10 @@
     }target.append(list);
   }
   async function wsOpenDrawing(id,preview,jobId) {
-    try {const file=await (preview||localDatabase().kind!=='shared'?rpc('getCutDrawing',id):rpc('downloadCutDrawing',jobId,id)),bytes=Uint8Array.from(atob(file.data),char=>char.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:file.type}));
+    try {const file=await (preview?rpc('getCutDrawing',id):rpc('downloadCutDrawing',jobId,id)),bytes=Uint8Array.from(atob(file.data),char=>char.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:file.type}));
       if(preview&&['image/png','image/jpeg','image/webp'].includes(file.type)){
         if(wsPreviewUrl)URL.revokeObjectURL(wsPreviewUrl);wsPreviewUrl=url;el('drawingPreviewImage').src=url;el('drawingPreviewImage').alt=file.name;el('drawingPreviewTitle').textContent=file.name;el('drawingPreviewDialog').showModal();
-      }else {const link=wsNode('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);if(token&&localDatabase().kind==='shared')await refreshDrawingDownloads();}
+      }else {const link=wsNode('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);if(jobId)await refreshWorkspaceData();}
     }catch(error){el('adminStatus').textContent=message(error);}
   }
   function wsRenderDrawingEditor() {

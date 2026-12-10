@@ -1,5 +1,6 @@
 // GENERATED from cnc-local/local-core.js. Do not edit.
 export function createDatabase(host) {
+ let requestSnapshot=null;
  const window={crypto:host.crypto};
  const localStorage={getItem:()=>host.read(),setItem:(_,value)=>host.write(value)};
  const navigator={};
@@ -572,11 +573,11 @@ window.cncStockGeometry = (() => {
     });
   }
   function readState() {
-    const raw = storageRead();
+    const raw = storageRead();if(requestSnapshot?.raw===raw)return requestSnapshot.state;
     if (raw == null) throw new Error('The local database is missing. Reload this file to initialize it, then import a backup if needed.');
     try {
       const saved = JSON.parse(raw);
-      const state = validateState(saved);
+      const state = validateState(saved);requestSnapshot={raw,state};
       // Persist only after every row and the credential record have validated.
       // The unit tag changes in the same write, so reloads cannot convert twice.
       if (saved.materials === undefined || saved.mills === undefined || saved.rawMaterials === undefined || saved.settings.some(item => item.units.trim().toLowerCase() === 'mm')) commit(state);
@@ -802,6 +803,13 @@ window.cncStockGeometry = (() => {
   ready.catch(() => {});
 
   const api = {
+    downloadCutDrawing(jobId,drawingId){
+      const state=readState(),job=state.cuts.find(row=>row.id===jobId);
+      if(!job||!job.drawingIds.includes(drawingId))throw new Error('Drawing is not attached to this job.');
+      const file=state.cutDrawings.find(row=>row.id===drawingId);if(!file)throw new Error('Drawing not found.');
+      if(!job.completed&&!job.inProcess){const before={...job};job.inProcess=true;job.version=uid();appendPlanReport(state,'edit','Started by drawing download · '+job.title,[before],[job],{},{details:'Successful drawing Download request. No stock changes.'});commit(state);}
+      return file;
+    },
     getCutDrawings() {
       const state=readState(),active=new Set(state.cuts.flatMap(cut=>cut.drawingIds));
       return state.cutDrawings.filter(file=>active.has(file.id)).map(({data,...file})=>file);
@@ -1244,7 +1252,7 @@ window.cncStockGeometry = (() => {
       state.feedback = backup.feedback===undefined?state.feedback:data.feedback; state.settings = data.settings; state.materials = data.materials; state.mills = data.mills; state.rawMaterials = data.rawMaterials; state.notes = data.notes; state.cuts = data.cuts; state.reports = data.reports; state.cutDrawings = data.cutDrawings; commit(state); return true;
     }
   };
-  const writes = new Set(['reportSetJobStatus','reportCompleteJobs','adminAddAccount','adminUpdateAccount','adminDeleteAccount','submitFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminUndoReport','adminSetCutPriority','adminMoveCut','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','adminSaveNote','adminDeleteNote','adminSaveSetting','adminDeleteSetting','adminChangePassword','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminImportBackup','adminSaveMaterial','adminDeleteMaterial','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveRawMaterial','adminDeleteRawMaterial']);
+  const writes = new Set(['downloadCutDrawing','reportSetJobStatus','reportCompleteJobs','adminAddAccount','adminUpdateAccount','adminDeleteAccount','submitFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminUndoReport','adminSetCutPriority','adminMoveCut','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','adminSaveNote','adminDeleteNote','adminSaveSetting','adminDeleteSetting','adminChangePassword','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminImportBackup','adminSaveMaterial','adminDeleteMaterial','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveRawMaterial','adminDeleteRawMaterial']);
   window.cncLocal = Object.freeze({
     ready,
     async call(name,...args) {

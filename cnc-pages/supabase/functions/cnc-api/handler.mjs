@@ -48,12 +48,11 @@ export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=cry
       let value;
       if(name==='downloadCutDrawing') {
         if(args.length!==2||args.some(id=>typeof id!=='string'||!id||id.length>100))throw new Error('Select a valid job drawing.');
-        const [jobId,drawingId]=args,cuts=await database.call('getCuts');
-        if(!cuts.some(job=>job.id===jobId&&job.drawingIds.includes(drawingId)))throw new Error('Drawing is not attached to this job.');
-        const file=await database.call('getCutDrawing',drawingId);
-        // This endpoint is used only by Download buttons. Reads/previews never enter here.
-        // A failed counter transaction fails the request; no file is returned as a success.
-        await rest('rpc/cnc_track_drawing_download',{method:'POST',body:JSON.stringify({p_job_id:jobId,p_drawing_id:drawingId})});
+        const [jobId,drawingId]=args;
+        const file=await database.call('downloadCutDrawing',jobId,drawingId);
+        const next=changed?JSON.parse(storage):null,job=next?.cuts.find(row=>row.id===jobId),report=next?.reports[0];
+        // Atomically merge only this job/report and its private counter. No full-state upload.
+        await rest('rpc/cnc_download_and_start_job',{method:'POST',body:JSON.stringify({p_job_id:jobId,p_drawing_id:drawingId,p_expected_version:report?.plan.before[0].version||null,p_job:job||null,p_report:report||null})});
         return reply({ok:true,value:file});
       } else if(name==='adminListDrawingDownloads') {
         if(args.length!==1)throw new Error('Invalid drawing download stats request.');
@@ -66,7 +65,7 @@ export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=cry
         value={mills,materials,dashboard,rawMaterials,notes,cuts,drawings};
       } else value=await database.call(name,...args);
       if(changed){
-        const updated=await rest('cnc_state?id=eq.main&revision=eq.'+saved.revision,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({revision:saved.revision+1,data:JSON.parse(storage)})});
+        const updated=await rest('cnc_state?id=eq.main&revision=eq.'+saved.revision+'&select=id',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({revision:saved.revision+1,data:JSON.parse(storage)})});
         if(!updated?.length)return reply({ok:false,retryable:true,error:'Another editor saved a change. Refresh and try again.'});
       }
       if(name==='adminLogin'){

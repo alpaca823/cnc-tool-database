@@ -2,6 +2,12 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.1
+
+- Successful Download-button requests start queued jobs, with logged admin undo. Shared status/count updates are atomic; previews, failed requests and background reads do not start jobs. Done jobs stay done; offline downloads start local jobs without collecting analytics.
+- Added always-visible stage counters/filter buttons in Job Queue and Dashboard, including both mobile layouts and empty stages.
+- Shared requests reuse one validated state snapshot, invalidated on changes and never shared between requests. Saves return only the matched row ID rather than the entire database. Download transitions send only the changed job/report to a private transaction.
+
 ## 1.17.0
 
 - Added public In process/return-to-queue actions, stage counts and group headings, version-safe atomic bulk completion with admin undo, and public completion without stock changes. Existing material recording remains available.

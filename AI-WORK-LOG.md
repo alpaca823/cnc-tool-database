@@ -72,3 +72,13 @@ Copy this format for a new task:
 - Deployment: API v32 deployed with lifecycle and remnant changes; live read-only and invalid-request checks passed without changing shop jobs or stock. GitHub Pages [run 48473063165](https://github.com/alpaca823/cnc-tool-database/actions/runs/48473063165) succeeded. Live v1.17.0 matched the exact generated HTML; Classic layout/export controls present, Dashboard Add cut and Beta absent. Live read-only cleanup detection identified 3 obsolete entries; no shop data was deleted.
 - Packages: Local, Pages and source v1.17.0 archives built and verified.
 - Remaining: No requested workflow work. Known backend resource-limit issue from the prior scan remains a separate task.
+
+## 2026-12-10 — Download-started jobs, visible stage headers and performance
+- Version: 1.17.1
+- Status: In progress
+- Requested: Successful job drawing downloads start queued jobs, visible mobile/Desktop stage headers in Job Queue, faster website operation, and remove the specified zero-quantity Lexan stock entry.
+- Changed: Queued jobs start on successful drawing Downloads; status/report/counter changes use a service-only atomic SQL function. Done jobs stay done and repeated downloads only count. Offline starts have no analytics. Added persistent 3-stage counters/filters to mobile/desktop Queue and Dashboard. Shared state validation is cached per request only; general saves return row ID only, and download transitions upload job/report only. Updated AI-maintainer and edition docs.
+- Verification: 38 backend cases passed; new both-edition download-start/mobile-header checks passed. SQL service-role probes verified start/count atomicity, duplicate requests and stale versions, with full rollback and zero probe rows left. Browser roles cannot execute the new function; issue checks found no warnings. Synthetic 5.6 MB benchmark: 8 validations/289 ms before, 1/41 ms after (processing only, not end-to-end latency). Broad run passed 45/46 commands initially. The drawing regression expected no download audit event. Corrected the expected count and verified the test in both editions.
+- Deployment: Additive download-start SQL function installed and tested. API v33 passed live workspace, privacy and invalid-download checks. Website publication pending.
+- Shop cleanup: The requested single empty Lexan stock entry was removed with quantity/version/revision guards. Its initial API delete failed without saving; a targeted SQL update succeeded and confirmed all other data unchanged. This was user-requested maintenance, not a test.
+- Remaining: Verify website publication and build packages. Larger attachment-storage separation remains a future optimization.

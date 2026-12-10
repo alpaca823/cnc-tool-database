@@ -823,3 +823,10 @@ details[open] > summary { margin-bottom: 14px; }
  :root[data-mobile-layout="comfortable"] .table-toolbar input,:root[data-mobile-layout="comfortable"] .table-toolbar select,:root[data-mobile-layout="comfortable"] .top-search input { min-height:44px; font-size:16px; }
  :root[data-mobile-layout="comfortable"] input[type=checkbox] { flex-basis:24px; }
 }
+
+.job-stage-header { margin:20px 0; }
+.job-stage-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0; }
+.job-stage-summary button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:0; min-height:76px; padding:10px 6px; white-space:normal; background:var(--surface-soft); color:var(--text); border:1px solid var(--line-strong); }
+.job-stage-summary strong { font-size:24px; }
+.job-stage-summary button[aria-pressed=true] { border-color:var(--blue); box-shadow:inset 0 0 0 1px var(--blue); }
+@media(max-width:650px){.job-stage-summary span { font-size:13px; }.job-stage-summary button { min-height:76px; }}

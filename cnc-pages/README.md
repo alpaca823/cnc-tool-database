@@ -35,7 +35,7 @@ Admins can open **Job Queue → Drawing download activity** to see each current 
 
 Totals are stored only in `cnc_drawing_downloads`, separate from inventory state. The table and its atomic increment/read functions are accessible only to the server’s service role; the API checks app-admin authorization before returning totals. Only job/drawing IDs, count and last time are stored—no names, IP addresses or visitor identifiers. Totals are excluded from public workspace data, JSON backups and portable HTML, and are not reset by inventory imports. Deleted/detached job drawings are omitted from the current view; restoring the same IDs restores their view of existing totals.
 
-For an existing installation, apply `supabase/drawing-downloads.sql` once before deploying the updated API. New installations include it in `schema.sql`. The maintained production project was upgraded as part of this release.
+For an existing installation, apply `supabase/drawing-downloads.sql` and then `supabase/download-start.sql` before deploying the updated API. New installations include it in `schema.sql`. The maintained production project was upgraded as part of this release.
 
 Admins can edit **Low-stock alert at** on each material sheet entry through Materials or Inventory → Edit stock. Alerts apply to the piece count for that size/batch, with status shown in Materials, Inventory and the Dashboard. Blank means out-of-stock alerts only; new remnants do not inherit a source entry’s threshold.
 
@@ -48,3 +48,7 @@ Job Queue stages are In queue, In process and Done. Anyone can start/requeue job
 Mobile layout: Settings offers Comfortable (larger mobile touch targets) and Classic (the prior mobile spacing). Remember the choice per browser, independently of theme. Keep both layouts functional and preserve all job features in Classic.
 
 Repeated drawing cuts on a single shaped remnant update its existing record and footprint. Hide exhausted cut-source entries proven by unchanged cut history from Materials/Inventory/alerts; retain their records in backups for undo. Never hide unrelated out-of-stock entries or delete shop history. Multiple identical sheets still split a newly cut remnant from uncut stock.
+
+Successful job Download-button requests move queued jobs to In process, with logged admin undo. Previews/background reads and failures do not start jobs; Done jobs remain Done. Shared count/status changes must use the private atomic download-start RPC; repeated downloads count without changing inventory revision. Offline downloads start local jobs without analytics. Always show all three stage counters in Job Queue and Dashboard on both mobile layouts, including empty stages.
+
+Performance: shared engines cache validation only within one request, keyed by the raw saved state and invalidated by changes. Never share that cache across requests/admin sessions or enable it for offline storage. Save PATCH requests must keep revision checks and `select=id` to avoid returning the full database. Download-start merges only its job/report in SQL; no attachment payload is uploaded. Run `node cnc-pages/tests/performance.bench.cjs` for an isolated synthetic benchmark. Larger future gains require separating attachments from the main state record.

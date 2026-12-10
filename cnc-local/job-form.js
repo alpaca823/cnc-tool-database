@@ -69,3 +69,8 @@ function jobSetMobileLayout(value){
 let savedMobileLayout='comfortable';try{savedMobileLayout=localStorage.getItem('cnc-mobile-layout')||'comfortable';}catch(_){}
 jobSetMobileLayout(savedMobileLayout);
 document.querySelectorAll('[data-mobile-layout-choice]').forEach(button=>button.addEventListener('click',()=>jobSetMobileLayout(button.dataset.mobileLayoutChoice)));
+
+function jobRenderStageHeaders(){
+ const stages=[['queued','In queue',wsCuts.filter(job=>!job.completed&&!job.inProcess).length],['in-process','In process',wsCuts.filter(job=>!job.completed&&job.inProcess).length],['completed','Done',wsCuts.filter(job=>job.completed).length]];
+ for(const id of ['queueStageHeader','dashboardStageHeader']){const host=el(id);if(!host)continue;host.replaceChildren();for(const [value,label,count]of stages){const button=wsButton('',()=>{wsGo('cuts');el('cutFilter').value=value;wsRenderCuts();});button.append(wsNode('strong',String(count)),wsNode('span',label));button.setAttribute('aria-label',label+': '+count+' jobs');button.setAttribute('aria-pressed',String(wsPage==='cuts'&&el('cutFilter').value===value));host.append(button);}}
+}

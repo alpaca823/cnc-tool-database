@@ -32,7 +32,7 @@ Read this file before editing. Follow the user’s latest instructions.
 - Save stock changes and job completion atomically, with conflict-safe admin undo.
 - Keep material thresholds per stock entry. Preserve source thresholds during cuts; do not copy them to new remnants.
 - Let anyone submit feedback. Restrict inbox reads/deletion to admins. Clear private inbox data on logout. Include feedback only in admin JSON backups; preserve the inbox when importing an older backup without it. Exclude it from portable HTML/public data.
-- Keep drawing download totals server-side and admin-only. Count only successful dedicated Download-button requests. Exclude previews, background reads and offline downloads. Collect no names, IPs or visitor identifiers. Never include totals in public data, inventory backups, portable HTML or local storage. Clear private totals on logout. Increment atomically without changing the inventory revision.
+- Keep drawing download totals server-side and admin-only. Count only successful dedicated Download-button requests. Exclude previews, background reads and offline downloads. Collect no names, IPs or visitor identifiers. Never include totals in public data, inventory backups, portable HTML or local storage. Clear private totals on logout. Keep analytics private and separate; only an actual queued-to-In-process transition changes the inventory revision, atomically with its successful download count.
 
 ## Verify and release
 
@@ -60,3 +60,5 @@ Read this file before editing. Follow the user’s latest instructions.
 Mobile layout: Settings offers Comfortable (larger mobile touch targets) and Classic (the prior mobile spacing). Remember the choice per browser, independently of theme. Keep both layouts functional and preserve all job features in Classic.
 
 Repeated drawing cuts on a single shaped remnant update its existing record and footprint. Hide exhausted cut-source entries proven by unchanged cut history from Materials/Inventory/alerts; retain their records in backups for undo. Never hide unrelated out-of-stock entries or delete shop history. Multiple identical sheets still split a newly cut remnant from uncut stock.
+
+Successful job Download-button requests move queued jobs to In process, with logged admin undo. Previews/background reads and failures do not start jobs; Done jobs remain Done. Shared count/status changes must use the private atomic download-start RPC; repeated downloads count without changing inventory revision. Offline downloads start local jobs without analytics. Always show all three stage counters in Job Queue and Dashboard on both mobile layouts, including empty stages.
