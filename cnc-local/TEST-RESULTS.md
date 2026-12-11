@@ -1,6 +1,6 @@
 # v1.17.8 validation
 
-All 41 backend cases passed, including small save transport, conflict checks, undo and attached-drawing access. A small note write with a 4 MiB drawing in the fixture sent 303 bytes versus 5,594,182 bytes of full saved JSON. Service-role database probes verified insert/replacement, removal, stale rejection, invalid patch rollback and attached-only drawing reads. Both browser roles lack direct execute access. In a live read-only sample of three requests each, the same attached file read took a median 0.415 s with API v38 versus 1.527 s with API v37. No production records or download counts were changed by tests. The database still rewrites the JSON record internally.
+Broad verification passed 47/47 commands, including 41 backend cases, including small save transport, conflict checks, undo and attached-drawing access. A small note write with a 4 MiB drawing in the fixture sent 303 bytes versus 5,594,182 bytes of full saved JSON. Service-role database probes verified insert/replacement, removal, stale rejection, invalid patch rollback and attached-only drawing reads. Both browser roles lack direct execute access. In a live read-only sample of three requests each, the same attached file read took a median 0.415 s with API v38 versus 1.527 s with API v37. No production records or download counts were changed by tests. The database still rewrites the JSON record internally.
 
 # v1.17.7 validation
 

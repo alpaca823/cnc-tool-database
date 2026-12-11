@@ -140,8 +140,9 @@ Copy this format for a new task:
 
 ## 2026-12-11 — Smaller saves and direct drawing reads
 - Version: 1.17.8
-- Status: In progress
+- Status: Complete
 - Requested: Continue speeding up the shared website.
 - Changed: Applied compact state patches through a service-only revision-checked transaction. Preview, sizing and placement drawing reads use a direct attached-file lookup. Backups and app validation stay on the canonical engine.
-- Verification: 41 backend cases passed. A note save in a 4 MiB attachment fixture sent 303 bytes instead of roughly 5.6 MB. Rolled-back SQL probes confirmed patch accuracy, stale rejection and permissions. Live drawing-read median was 0.415 s versus 1.527 s, three requests each; no download activity was counted. Broad suite is running.
-- Deployment: Compact-state SQL and API v38 deployed. Website publication pending.
+- Verification: 41 backend cases passed. A note save in a 4 MiB attachment fixture sent 303 bytes instead of roughly 5.6 MB. Rolled-back SQL probes confirmed patch accuracy, stale rejection and permissions. Live drawing-read median was 0.415 s versus 1.527 s, three requests each; no download activity was counted. Broad suite passed 47/47 commands. Supabase checks returned no warnings.
+- Deployment: Compact-state SQL and API v38 deployed. Pages run 48866000121 succeeded and live v1.17.8 matched the build.
+- Packages: Local, Pages and source archives built and verified.
