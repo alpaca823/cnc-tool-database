@@ -130,9 +130,10 @@ Copy this format for a new task:
 
 ## 2026-12-11 — Job Queue material sort, required photo and bulk start
 - Version: 1.17.7
-- Status: In progress
+- Status: Complete
 - Requested: Sort jobs by material, require a part image, mark selected jobs in process, and scan for errors.
 - Changed: Added Material (A–Z) within status groups, required the part photo on the job form and server save route, and added atomic bulk start with version checks and undo. Preserved existing photos and status actions for legacy jobs.
-- Verification: 40 backend cases passed, plus both-edition workflow and photo tests. Live empty selection and missing photo probes rejected safely. Broad suite is running.
+- Verification: 40 backend cases passed, plus both-edition workflow and photo tests. Live empty selection and missing photo probes rejected safely. Broad suite passed 47/47 commands.
 - Error scan: Last 24 hours showed five REST PATCH 500s for cnc_state and five Postgres statement timeouts. The state record is roughly 9.8 MB, a likely contributor. The logs do not identify specific job actions. Health, performance and security checks had no warnings. The latest 12 Pages deployments succeeded.
-- Deployment: API v37 deployed. Pages publication pending.
+- Deployment: API v37 deployed. Pages run 48705495378 succeeded and the live v1.17.7 HTML matched the build.
+- Packages: Local, Pages and source archives built and verified.

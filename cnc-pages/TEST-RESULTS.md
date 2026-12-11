@@ -1,6 +1,6 @@
 # v1.17.7 validation
 
-40 backend cases passed. Both-edition browser checks verified material sorting without altering planned order, bulk start, and required photos on create and edit. Live API v37 rejected empty batches and missing photos. The production scan found five database save errors and five statement timeouts in the prior 24 hours, independent of the fixture tests.
+Broad verification passed 47/47 commands, including 40 backend cases. Both-edition browser checks verified material sorting without altering planned order, bulk start, and required photos on create and edit. Live API v37 rejected empty batches and missing photos. The production scan found five database save errors and five statement timeouts in the prior 24 hours, independent of the fixture tests.
 
 # v1.17.6 validation
 
