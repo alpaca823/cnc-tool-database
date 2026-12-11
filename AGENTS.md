@@ -70,3 +70,5 @@ Shared workspace revalidation may reuse the public snapshot only when its revisi
 Use the shared section reveal helper for forms opened by buttons and respect reduced-motion preferences.
 
 Keep Material (A–Z) sorting within status groups and leave the stored cutting order unchanged. Bulk start checks all selected job versions before an atomic save and logs each transition for admin undo.
+
+Keep shared state patches service-only, generated from validated state, and applied atomically against the exact inventory revision. Preview and sizing reads may fetch a single file only if attached to a current job.

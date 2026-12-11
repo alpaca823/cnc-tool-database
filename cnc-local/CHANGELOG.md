@@ -2,6 +2,11 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.8
+
+- Shared saves send a revision-checked patch with only changed sections and array rows. Postgres applies the patch atomically.
+- Drawing previews, sizing and placement reads fetch one attached drawing directly. Download tracking keeps its existing path.
+
 ## 1.17.7
 
 - Added Material (A–Z) within Job Queue stages, without changing planned cutting order.

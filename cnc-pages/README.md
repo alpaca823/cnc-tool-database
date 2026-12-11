@@ -51,10 +51,12 @@ Repeated drawing cuts on a single shaped remnant update its existing record and 
 
 Queued jobs ask whether to start on download. Download and start logs the status change for admin undo. Download only updates the private counter. Previews/background reads and failures do not start jobs; Done jobs remain Done. Shared count/status changes must use the private atomic download-start RPC; repeated downloads count without changing inventory revision. Offline downloads start local jobs without analytics. Always show all three stage counters in Job Queue and Dashboard on both mobile layouts, including empty stages.
 
-Performance: shared engines cache validation only within one request, keyed by the raw saved state and invalidated by changes. Never share that cache across requests/admin sessions or enable it for offline storage. Save PATCH requests must keep revision checks and `select=id` to avoid returning the full database. Download-start merges only its job/report in SQL; no attachment payload is uploaded. Run `node cnc-pages/tests/performance.bench.cjs` for an isolated synthetic benchmark. Larger future gains require separating attachments from the main state record.
+Performance: shared engines cache validation only within one request, keyed by the raw saved state and invalidated by changes. Never share that cache across requests/admin sessions or enable it for offline storage. Save patches must check the revision and return only a success flag. Download-start merges only its job/report in SQL; no attachment payload is uploaded. Run `node cnc-pages/tests/performance.bench.cjs` for an isolated synthetic benchmark. Larger future gains require separating attachments from the main state record.
 
 Apply `supabase/job-status.sql` before deploying v1.17.3 to an existing project. Start, return to queue and reopen use one service-only transaction and return status fields only. Keep revision checks and the undo report in that transaction.
 
 The shared browser uses `getWorkspaceSnapshot` to recheck the public data revision after a short cache window. Changed data is fetched normally. Grouped admin reads are authorized by the same session checks as their individual endpoints.
 
 Job Queue supports Material (A–Z) within each stage and bulk Mark selected in process. Upload a part photo before saving a new or edited job. Existing photos can be kept when editing.
+
+Apply `supabase/compact-state.sql` before deploying v1.17.8. Validated saves send a state patch to the service-only RPC, which checks the revision and changes state atomically. Preview and sizing reads use a separate attached-file lookup and do not count as downloads.

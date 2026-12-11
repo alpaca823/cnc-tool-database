@@ -1,4 +1,27 @@
 // Shared data/auth rules are generated from the canonical offline backend.
+// Compare parsed JSON without serializing large unchanged attachment strings.
+function sameValue(left,right) {
+  if(left===right)return true;
+  if(!left||!right||typeof left!=='object'||typeof right!=='object'||Array.isArray(left)!==Array.isArray(right))return false;
+  const keys=Object.keys(left);
+  return keys.length===Object.keys(right).length&&keys.every(key=>Object.hasOwn(right,key)&&sameValue(left[key],right[key]));
+}
+
+function statePatch(before,after) {
+  const previous=before||{};
+  const set=Object.create(null),splices=Object.create(null);
+  for(const [key,value] of Object.entries(after)){
+    const old=previous[key];
+    if(Array.isArray(old)&&Array.isArray(value)){
+      let start=0,oldEnd=old.length,newEnd=value.length;
+      while(start<oldEnd&&start<newEnd&&sameValue(old[start],value[start]))start++;
+      while(oldEnd>start&&newEnd>start&&sameValue(old[oldEnd-1],value[newEnd-1])){oldEnd--;newEnd--;}
+      if(oldEnd!==start||newEnd!==start)splices[key]={start,remove:oldEnd-start,items:value.slice(start,newEnd)};
+    }else if(!sameValue(old,value))set[key]=value;
+  }
+  return {p_set:set,p_remove:Object.keys(previous).filter(key=>!Object.hasOwn(after,key)),p_splices:splices};
+}
+
 export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=crypto,now=()=>Date.now()}={}) {
   const actions=new Set(['reportStartJobs','getWorkspaceSnapshot','adminGetSettingsPanel','adminGetWorkspacePanels','reportSetJobStatus','reportCompleteJobs','downloadCutDrawing','adminListDrawingDownloads','submitFeedback','adminListFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','getCutDrawings','getCutDrawing','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','trackVisit','getVisitorStats','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminListReports','adminUndoReport','adminSetCutPriority','adminMoveCut','getCuts','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','getNotes','adminSaveNote','adminDeleteNote','getWorkspaceData','getMills','getMaterials','getRawMaterials','getDashboard','getOptions','getSettings','adminLogin','adminLogout','adminListSettings','adminListMaterials','adminListAccounts','adminListPasswords','adminAddAccount','adminUpdateAccount','adminDeleteAccount','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminChangePassword','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveMaterial','adminDeleteMaterial','adminSaveRawMaterial','adminDeleteRawMaterial','adminSaveSetting','adminDeleteSetting','adminExportBackup','adminPortableData','adminImportBackup']);
   return async request=>{
@@ -47,6 +70,12 @@ export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=cry
           const [current]=await rest('cnc_state?id=eq.main&select=revision');
           if(current?.revision===args[0])return reply({ok:true,value:{revision:current.revision,unchanged:true}});
         }
+      }
+      if(name==='getCutDrawing') {
+        if(args.length!==1||typeof args[0]!=='string'||!args[0]||args[0].length>100)throw new Error('Select a valid job drawing.');
+        const file=await rest('rpc/cnc_get_attached_drawing',{method:'POST',body:JSON.stringify({p_drawing_id:args[0]})});
+        if(!file)throw new Error('This drawing is not attached to a current cut.');
+        return reply({ok:true,value:file});
       }
       const rows=await rest('cnc_state?id=eq.main&select=revision,data');
       if(!rows?.length)throw new Error('Run the supplied schema.sql in Supabase before opening the app.');
@@ -97,8 +126,9 @@ export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=cry
         }
       } else value=await database.call(name,...args);
       if(changed){
-        const updated=await rest('cnc_state?id=eq.main&revision=eq.'+saved.revision+'&select=id',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({revision:saved.revision+1,data:JSON.parse(storage)})});
-        if(!updated?.length)return reply({ok:false,retryable:true,error:'Another editor saved a change. Refresh and try again.'});
+        const patch=statePatch(saved.data,JSON.parse(storage));
+        const updated=await rest('rpc/cnc_apply_state_patch',{method:'POST',body:JSON.stringify({p_expected_revision:saved.revision,...patch})});
+        if(updated!==true)return reply({ok:false,retryable:true,error:'Another editor saved a change. Refresh and try again.'});
       }
       if(name==='adminLogin'){
         const session=sessions.get(value.token);

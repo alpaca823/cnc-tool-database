@@ -2,9 +2,25 @@ const assert=require('node:assert/strict');
 const {webcrypto}=require('node:crypto');
 const load=()=>Promise.all([import('../supabase/functions/cnc-api/engine.mjs'),import('../supabase/functions/cnc-api/handler.mjs')]);
 async function fixture(){
- const [{createDatabase},{createHandler}]=await load();let state={revision:0,data:null};const sessions=new Map(),visits=new Set(),downloads=new Map();let conflict=false,downloadFailure=false,downloadHook=null;
+ const [{createDatabase},{createHandler}]=await load();let state={revision:0,data:null};const sessions=new Map(),visits=new Set(),downloads=new Map();let conflict=false,downloadFailure=false,downloadHook=null,lastPatch=null;
  const fetchImpl=async(url,options={})=>{
   const u=new URL(url),method=options.method||'GET';
+  if(u.pathname.endsWith('/rpc/cnc_apply_state_patch')){
+   const patch=JSON.parse(options.body);lastPatch=options.body;
+   if(conflict){conflict=false;return Response.json(false);}
+   if(patch.p_expected_revision!==state.revision)return Response.json(false);
+   const data=structuredClone(state.data||{});
+   for(const key of patch.p_remove)delete data[key];
+   Object.assign(data,patch.p_set);
+   for(const [key,change] of Object.entries(patch.p_splices))data[key].splice(change.start,change.remove,...change.items);
+   state={revision:state.revision+1,data};
+   return Response.json(true);
+  }
+  if(u.pathname.endsWith('/rpc/cnc_get_attached_drawing')){
+   const {p_drawing_id}=JSON.parse(options.body);
+   const attached=state.data?.cuts.some(job=>job.drawingIds.includes(p_drawing_id));
+   return Response.json(attached?state.data.cutDrawings.find(file=>file.id===p_drawing_id)||null:null);
+  }
   if(u.pathname.endsWith('/rpc/cnc_track_drawing_download')){if(downloadFailure){downloadFailure=false;return Response.json({error:'Counter unavailable'},{status:503});}const {p_job_id,p_drawing_id}=JSON.parse(options.body),key=JSON.stringify([p_job_id,p_drawing_id]),old=downloads.get(key);downloads.set(key,{job_id:p_job_id,drawing_id:p_drawing_id,download_count:(old?.download_count||0)+1,last_download_at:new Date().toISOString()});return new Response('null');}
   if(u.pathname.endsWith('/rpc/cnc_set_job_status')){
    const {p_job_id,p_expected_version,p_status,p_reopen}=JSON.parse(options.body);
@@ -33,11 +49,7 @@ async function fixture(){
   if(u.pathname.endsWith('/rpc/cnc_get_visitor_stats'))return Response.json({today:visits.size,total:visits.size,timezone:'America/New_York'});
   if(u.pathname.endsWith('/cnc_state')){
    if(method==='GET')return Response.json([u.searchParams.get('select')==='revision'?{revision:state.revision}:structuredClone(state)]);
-   if(method==='PATCH'){
-    if(conflict){conflict=false;return Response.json([]);}
-    if(u.searchParams.get('revision')!=='eq.'+state.revision)return Response.json([]);
-    assert.equal(u.searchParams.get('select'),'id','Save responses must not return full inventory');state=JSON.parse(options.body);return Response.json([{id:'main'}]);
-   }
+
   }
   if(u.pathname.endsWith('/cnc_sessions')){
    const key=u.searchParams.get('token_hash')?.slice(3);
@@ -51,7 +63,7 @@ async function fixture(){
  const handler=()=>createHandler(env,{createDatabase,fetchImpl,cryptoImpl:webcrypto});
  const call=async(name,...args)=>{const response=await handler()(new Request('https://project.supabase.co/functions/v1/cnc-api',{method:'POST',headers:{origin:env.origins,'content-type':'application/json'},body:JSON.stringify({name,args})}));return response.json();};
  const ok=async(name,...args)=>{const r=await call(name,...args);assert.equal(r.ok,true,r.error);return r.value;};
- return {call,ok,handler,env,getState:()=>state,conflict:()=>{conflict=true;},getDownloadStats:()=>structuredClone([...downloads.values()]),failDownload:()=>{downloadFailure=true;},beforeDownload:hook=>{downloadHook=hook;}};
+ return {call,ok,handler,env,getState:()=>state,getLastPatch:()=>lastPatch,conflict:()=>{conflict=true;},getDownloadStats:()=>structuredClone([...downloads.values()]),failDownload:()=>{downloadFailure=true;},beforeDownload:hook=>{downloadHook=hook;}};
 }
 
 module.exports={fixture};

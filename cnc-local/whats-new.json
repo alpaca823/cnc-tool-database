@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.17.8",
+    "notes": [
+      "Shared saves send only the changed parts of the database.",
+      "Drawing previews and sizing load only the requested attachment."
+    ]
+  },
+  {
     "version": "1.17.7",
     "notes": [
       "Sort jobs by material within each status group.",

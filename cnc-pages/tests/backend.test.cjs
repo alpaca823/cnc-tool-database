@@ -509,3 +509,25 @@ test('bulk start is atomic, version-checked and undoable for jobs from older rel
  await f.ok('adminUndoReport',token,(await f.ok('adminListReports',token))[0]);
  assert.equal((await f.ok('getCuts')).filter(job=>job.inProcess).length,1);
 });
+
+test('small saves omit unchanged attachments while file reads keep attachment checks',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');
+ const data=Buffer.concat([Buffer.from('%PDF-1.4\n'),Buffer.alloc(4*1024*1024,65)]).toString('base64');
+ await f.ok('reportSaveCut',{title:'Attachment fixture',quantity:1,newDrawings:[{name:'large.pdf',type:'application/pdf',data}]},null,{});
+ const job=(await f.ok('getCuts'))[0],id=job.drawingIds[0],before=structuredClone(f.getState().data);
+ await f.ok('adminSaveNote',token,{title:'Small change',body:'Save just this note'},null);
+ const patch=f.getLastPatch(),saved=f.getState().data;
+ assert.ok(Buffer.byteLength(patch)<1024);
+ assert.ok(Buffer.byteLength(JSON.stringify(before))>5*1024*1024);
+ assert.deepEqual(saved.cutDrawings,before.cutDrawings);
+ assert.deepEqual(saved.cuts,before.cuts);
+ assert.deepEqual(saved.reports,before.reports);
+ assert.equal((await f.ok('getCutDrawing',id)).data,data);
+ assert.deepEqual(f.getDownloadStats(),[]);
+ await f.ok('reportDeleteCut',job,{});
+ assert.equal((await f.call('getCutDrawing',id)).ok,false);
+ assert.ok(f.getState().data.cutDrawings.some(file=>file.id===id),'Undo still has the attachment');
+ const report=(await f.ok('adminListReports',token))[0];await f.ok('adminUndoReport',token,report);
+ assert.equal((await f.ok('getCutDrawing',id)).data,data);
+ console.log(`4 MiB fixture: ${Buffer.byteLength(patch)} save bytes vs ${Buffer.byteLength(JSON.stringify(before))} stored JSON bytes`);
+});
