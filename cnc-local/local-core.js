@@ -751,6 +751,25 @@
   // unhandled rejection if a caller waits until the first user interaction.
   ready.catch(() => {});
 
+  function changeSelectedJobs(originals,complete) {
+    const state=readState();
+    if(!Array.isArray(originals)||!originals.length||originals.length>1000||new Set(originals.map(row=>row?.id)).size!==originals.length)throw new Error('Select 1–1,000 different jobs.');
+    const jobs=originals.map(original=>state.cuts[cutIndex(state.cuts,original)]);
+    if(jobs.some(job=>job.completed))throw new Error('A selected job is already done. Refresh and select again.');
+    const changed=complete?jobs:jobs.filter(job=>!job.inProcess);
+    if(state.reports.length+changed.length>10000)throw new Error('Report history is full. No jobs were changed.');
+    if(!changed.length)return true;
+    const time=new Date().toISOString();
+    for(const job of changed){
+      const before={...job};
+      job.completed=complete;job.inProcess=!complete;job.version=uid();
+      if(complete)job.completedAt=time;else delete job.completedAt;
+      appendPlanReport(state,'edit',(complete?'Completed job':'Started job')+' · '+job.title,[before],[job],{},{details:complete?'Completed without stock changes.':'Marked In process without stock changes.'});
+    }
+    commit(state);
+    return true;
+  }
+
   const api = {
     downloadCutDrawing(jobId,drawingId,startJob=true){
       if(typeof startJob!=='boolean')throw new Error('Choose whether to start the job.');
@@ -782,6 +801,8 @@
       for(const field of ['editedBy','approvedBy'])if(typeof record[field]!=='string'||!record[field].trim()||record[field].trim().length>80)throw new Error('Added/edited by and approved by are required (up to 80 characters each).');
       if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(String(record.thickness||''))||!Number.isFinite(Number(record.thickness))||Number(record.thickness)<=0)throw new Error('Thickness must be a positive decimal in inches, not a fraction.');
       const existing=original?state.cuts[cutIndex(state.cuts,original)]:null,files=[...(record.drawingIds||[]).map(id=>({key:'id:'+id,...state.cutDrawings.find(file=>file.id===id)})),...(record.newDrawings||[]).map((file,i)=>({...file,key:'new:'+i}))],cad=files.filter(file=>/\.(dwg|dxf|svg)$/i.test(file.name||'')),next={...record,material};
+      next.partImage=validateImage(record.partImage===undefined?existing?.partImage:record.partImage,'Part photo');
+      if(!next.partImage)throw new Error('Upload a photo of the part.');
       if(cad.length){const size=record.cadSize,file=cad.find(file=>file.key===size?.reference);if(!file||![size.length,size.width].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>0&&n<=100000)||!['inch','mm'].includes(record.drawingUnits))throw new Error('Select a valid CAD drawing and drawing units for automatic sizing.');const factor=record.drawingUnits==='mm'?1/25.4:1;next.length=String(Math.ceil(Number((size.length*factor).toPrecision(12))));next.width=String(Math.ceil(Number((size.width*factor).toPrecision(12))));next.sizingDrawingName=file.name.trim();}
       else{delete next.length;delete next.width;if(existing?.length)next.length=existing.length;if(existing?.width)next.width=existing.width;delete next.sizingDrawingName;}
       return api.reportSaveCut(next,original,{...meta,reporter:record.editedBy.trim()});
@@ -803,16 +824,8 @@
       if(job.completed)job.completedAt=new Date().toISOString();else delete job.completedAt;
       appendPlanReport(state,'edit','Job status · '+job.title,[before],[job],{},{details:'Status: '+status+'. No stock changes.'});commit(state);return result();
     },
-    reportCompleteJobs(originals){
-      const state=readState();
-      if(!Array.isArray(originals)||!originals.length||originals.length>1000||new Set(originals.map(row=>row?.id)).size!==originals.length)throw new Error('Select 1–1,000 different jobs.');
-      const jobs=originals.map(original=>state.cuts[cutIndex(state.cuts,original)]);
-      if(jobs.some(job=>job.completed))throw new Error('A selected job is already done. Refresh and select again.');
-      if(state.reports.length+jobs.length>10000)throw new Error('Report history is full. No jobs were changed.');
-      const time=new Date().toISOString();
-      for(const job of jobs){const before={...job};job.completed=true;job.inProcess=false;job.completedAt=time;job.version=uid();appendPlanReport(state,'edit','Completed job · '+job.title,[before],[job],{},{details:'Completed without stock changes.'});}
-      commit(state);return true;
-    },
+    reportStartJobs(originals){return changeSelectedJobs(originals,false);},
+    reportCompleteJobs(originals){return changeSelectedJobs(originals,true);},
     reportSetCutPriority(original,priority) {
       const state=readState(),item=state.cuts[cutIndex(state.cuts,original)];return api.reportSaveCut({...item,priority},original,{});
     },
@@ -1203,7 +1216,7 @@
       state.feedback = backup.feedback===undefined?state.feedback:data.feedback; state.settings = data.settings; state.materials = data.materials; state.mills = data.mills; state.rawMaterials = data.rawMaterials; state.notes = data.notes; state.cuts = data.cuts; state.reports = data.reports; state.cutDrawings = data.cutDrawings; commit(state); return true;
     }
   };
-  const writes = new Set(['downloadCutDrawing','reportSetJobStatus','reportCompleteJobs','adminAddAccount','adminUpdateAccount','adminDeleteAccount','submitFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminUndoReport','adminSetCutPriority','adminMoveCut','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','adminSaveNote','adminDeleteNote','adminSaveSetting','adminDeleteSetting','adminChangePassword','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminImportBackup','adminSaveMaterial','adminDeleteMaterial','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveRawMaterial','adminDeleteRawMaterial']);
+  const writes = new Set(['reportStartJobs','downloadCutDrawing','reportSetJobStatus','reportCompleteJobs','adminAddAccount','adminUpdateAccount','adminDeleteAccount','submitFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminUndoReport','adminSetCutPriority','adminMoveCut','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','adminSaveNote','adminDeleteNote','adminSaveSetting','adminDeleteSetting','adminChangePassword','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminImportBackup','adminSaveMaterial','adminDeleteMaterial','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveRawMaterial','adminDeleteRawMaterial']);
   window.cncLocal = Object.freeze({
     ready,
     async call(name,...args) {

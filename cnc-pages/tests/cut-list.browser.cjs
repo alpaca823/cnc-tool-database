@@ -1,4 +1,5 @@
-async function requiredJob(page){await page.locator('#cutMaterial').selectOption('Other');await page.locator('#cutThickness').fill('0.5');await page.locator('#planReporter').fill('Student');await page.locator('#jobApprovedBy').fill('Mentor');}
+const {uploadPartPhoto}=require('./job-inputs.cjs');
+async function requiredJob(page){await page.locator('#cutMaterial').selectOption('Other');await page.locator('#cutThickness').fill('0.5');await page.locator('#planReporter').fill('Student');await page.locator('#jobApprovedBy').fill('Mentor');await uploadPartPhoto(page);}
 // Popup cancellation and protected admin completion are covered alongside report undo.
 const{chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const{fixture}=require('./shared-fixture.cjs');

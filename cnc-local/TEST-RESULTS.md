@@ -1,3 +1,7 @@
+# v1.17.7 validation
+
+40 backend cases passed. Both-edition browser checks verified material sorting without altering planned order, bulk start, and required photos on create and edit. Live API v37 rejected empty batches and missing photos. The production scan found five database save errors and five statement timeouts in the prior 24 hours, independent of the fixture tests.
+
 # v1.17.6 validation
 
 The Notes and Job Queue workflow browser tests passed in both editions. Add cut still scrolls to long queues, including the reduced-motion path. The v1.17.5 broad run passed 46/47 commands. Its Notes test timed out once and passed on rerun.

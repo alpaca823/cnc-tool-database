@@ -28,7 +28,7 @@ el('jobPartImageUpload').addEventListener('change',async()=>{
  setBusy(true);el('cutFields').disabled=true;el('jobPartImageStatus').textContent='Preparing part photo…';
  try{const data=await prepareImage(file);if(wsCutOriginal!==original||el('cutEditor').hidden)return;jobPartImage=data;jobShowPartImage();el('jobPartImageStatus').textContent='Part photo ready. Save the job to keep it.';}catch(error){el('jobPartImageStatus').textContent=message(error);}finally{el('jobPartImageUpload').value='';el('cutFields').disabled=false;setBusy(false);}
 });
-el('removeJobPartImage').addEventListener('click',()=>{if(adminBusy)return;jobPartImage='';jobShowPartImage();el('jobPartImageStatus').textContent='Part photo removed. Save the job to keep this change.';});
+el('removeJobPartImage').addEventListener('click',()=>{if(adminBusy)return;jobPartImage='';jobShowPartImage();el('jobPartImageStatus').textContent='Part photo removed. Upload a replacement before saving.';});
 
 // Job workflow: selection remembers the version the user selected for safe bulk updates.
 const jobSelections=new Map();let jobVisibleActive=[];
@@ -36,6 +36,7 @@ function jobRenderWorkflowControls(cuts){
  jobVisibleActive=cuts.filter(job=>!job.completed);
  for(const id of jobSelections.keys())if(!wsCuts.some(job=>job.id===id&&!job.completed))jobSelections.delete(id);
  el('jobSelectionCount').textContent=jobSelections.size+' selected';
+ el('startSelectedJobs').disabled=adminBusy||!jobSelections.size;
  el('completeSelectedJobs').disabled=adminBusy||!jobSelections.size;
  el('selectVisibleJobs').disabled=adminBusy||!jobVisibleActive.length;
 }
@@ -44,13 +45,21 @@ function jobAppendSelection(card,item){
  input.addEventListener('change',()=>{if(input.checked)jobSelections.set(item.id,{id:item.id,version:item.version});else jobSelections.delete(item.id);jobRenderWorkflowControls(jobVisibleActive);});label.append(input,document.createTextNode('Select job'));card.prepend(label);
 }
 el('selectVisibleJobs').addEventListener('click',()=>{if(adminBusy)return;const all=jobVisibleActive.every(job=>jobSelections.has(job.id));for(const job of jobVisibleActive){if(all)jobSelections.delete(job.id);else jobSelections.set(job.id,{id:job.id,version:job.version});}wsRenderCuts();});
-el('completeSelectedJobs').addEventListener('click',async()=>{
- if(adminBusy||!jobSelections.size||!window.confirm('Mark '+jobSelections.size+' selected jobs done without changing stock?'))return;
- setBusy(true);el('jobWorkflowStatus').textContent='Completing selected jobs…';
- try{await rpc('reportCompleteJobs',[...jobSelections.values()]);jobSelections.clear();await refreshWorkspaceData();el('jobWorkflowStatus').textContent='Selected jobs marked done. Stock unchanged.';}
- catch(error){el('jobWorkflowStatus').textContent=message(error);}
+async function jobChangeSelectedStatus(complete){
+ if(adminBusy||!jobSelections.size)return;
+ if(complete&&!window.confirm('Mark '+jobSelections.size+' selected jobs done without changing stock?'))return;
+ setBusy(true);
+ el('jobWorkflowStatus').textContent=complete?'Completing selected jobs…':'Starting selected jobs…';
+ try{
+  await rpc(complete?'reportCompleteJobs':'reportStartJobs',[...jobSelections.values()]);
+  jobSelections.clear();
+  await refreshWorkspaceData();
+  el('jobWorkflowStatus').textContent=complete?'Selected jobs marked done. Stock unchanged.':'Selected jobs marked In process.';
+ }catch(error){el('jobWorkflowStatus').textContent=message(error);}
  finally{setBusy(false);jobRenderWorkflowControls(jobVisibleActive);}
-});
+}
+el('startSelectedJobs').addEventListener('click',()=>jobChangeSelectedStatus(false));
+el('completeSelectedJobs').addEventListener('click',()=>jobChangeSelectedStatus(true));
 function jobTimesheetCSV(jobs){
  // Prefix spreadsheet formulas in user-entered text; timestamps stay unambiguous UTC ISO values.
  const cell=value=>'"'+String(value??'').replace(/^[=+@\-\t\r]/,m=>"'"+m).replace(/"/g,'""')+'"';

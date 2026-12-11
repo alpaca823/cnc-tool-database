@@ -27,7 +27,7 @@ Read this file before editing. Follow the user’s latest instructions.
 - Protect mill/material/library/settings/note administration with admin authentication. Keep stock previews public.
 - Require job material (saved material or Other), positive decimal thickness, Added / edited by and Approved by. Keep revision numbers editable; do not auto-increment them.
 - Timestamp new jobs automatically and preserve their original date on edits/undo. Date sorting changes only the view; never invent missing historical dates or change planned order.
-- Derive job length/width from selected CAD bounds, rounded upward to whole inches. Keep part photos separate from CAD geometry and drawing attachments.
+- Derive job length/width from selected CAD bounds, rounded upward to whole inches. Require a valid part photo when saving a new or edited job. Let existing photo-less jobs remain visible and allow status actions and undo without requiring a photo. Keep part photos separate from CAD geometry and drawing attachments.
 - For job completion, list only that job’s drawings when recording stock. Everyone may instead complete without stock/drawing selections. Bulk completion must be atomic, version-checked, logged and leave inventory unchanged; only admins may undo. Preserve In queue/In process/Done stages, original submitted dates and completion timestamps. Reopening clears completion time; do not invent unknown historical dates. Timesheet CSV uses UTC timestamps and elapsed submission-to-completion hours, not machining time. Add jobs only through the Job Queue button, which scrolls to the form; keep the Dashboard Add cut button removed.
 - Save stock changes and job completion atomically, with conflict-safe admin undo.
 - Keep material thresholds per stock entry. Preserve source thresholds during cuts; do not copy them to new remnants.
@@ -68,3 +68,5 @@ Keep shared job status changes on the service-only transaction in `cnc-pages/sup
 Shared workspace revalidation may reuse the public snapshot only when its revision matches. Invalidate after writes and preserve authorization on grouped admin reads. Navigation and search should render the active page.
 
 Use the shared section reveal helper for forms opened by buttons and respect reduced-motion preferences.
+
+Keep Material (A–Z) sorting within status groups and leave the stored cutting order unchanged. Bulk start checks all selected job versions before an atomic save and logs each transition for admin undo.

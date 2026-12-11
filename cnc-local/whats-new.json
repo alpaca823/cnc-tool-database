@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.17.7",
+    "notes": [
+      "Sort jobs by material within each status group.",
+      "Add a part photo before saving a new or edited job.",
+      "Select multiple jobs and mark them In process in one step."
+    ]
+  },
+  {
     "version": "1.17.6",
     "notes": [
       "Forms already in view stay put. Forms farther down the page still scroll into view."

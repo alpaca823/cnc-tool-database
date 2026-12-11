@@ -56,3 +56,5 @@ Performance: shared engines cache validation only within one request, keyed by t
 Apply `supabase/job-status.sql` before deploying v1.17.3 to an existing project. Start, return to queue and reopen use one service-only transaction and return status fields only. Keep revision checks and the undo report in that transaction.
 
 The shared browser uses `getWorkspaceSnapshot` to recheck the public data revision after a short cache window. Changed data is fetched normally. Grouped admin reads are authorized by the same session checks as their individual endpoints.
+
+Job Queue supports Material (A–Z) within each stage and bulk Mark selected in process. Upload a part photo before saving a new or edited job. Existing photos can be kept when editing.

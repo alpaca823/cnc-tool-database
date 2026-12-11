@@ -2,6 +2,12 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.7
+
+- Added Material (A–Z) within Job Queue stages, without changing planned cutting order.
+- Require a part photo when saving a new or edited job. Existing photo-less jobs remain usable until edited.
+- Added Mark selected in process with atomic version checks and admin undo.
+
 ## 1.17.6
 
 - Keep forms that are fully visible stationary and focus their first field immediately. Keep smooth scrolling for forms farther down the page.

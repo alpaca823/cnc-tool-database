@@ -1,3 +1,4 @@
+const {partPhoto}=require('./job-inputs.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
 const {fixture}=require('./shared-fixture.cjs');
 test('shared server persists data and sessions across fresh requests, with protected writes and portable backups',async()=>{
@@ -271,8 +272,8 @@ test('drawing-backed job completion saves stock and completion atomically with a
 test('CAD jobs enforce form requirements, compute whole inch sizes and preserve metadata through backup and undo',async()=>{
  const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');await f.ok('adminSaveMaterial',token,{name:'Aluminum'},null);
  const svg={name:'plate.svg',type:'image/svg+xml',data:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><rect width="2.2" height="3.1"/></svg>').toString('base64')};
- const record={title:'CAD part',quantity:2,material:'Aluminum',thickness:'.5',editedBy:'Designer',approvedBy:'Mentor',drawingUnits:'inch',newDrawings:[svg],cadSize:{reference:'new:0',length:2.2,width:3.1}};
- for(const patch of [{material:''},{material:'Unknown'},{thickness:'1/2'},{thickness:'0'},{thickness:'NaN'},{editedBy:''},{approvedBy:''},{cadSize:null},{cadSize:{reference:'new:1',length:2,width:3}},{cadSize:{reference:'new:0',length:Infinity,width:3}},{drawingUnits:'feet'}]){
+ const record={partImage:partPhoto,title:'CAD part',quantity:2,material:'Aluminum',thickness:'.5',editedBy:'Designer',approvedBy:'Mentor',drawingUnits:'inch',newDrawings:[svg],cadSize:{reference:'new:0',length:2.2,width:3.1}};
+ for(const patch of [{partImage:undefined},{partImage:''},{material:''},{material:'Unknown'},{thickness:'1/2'},{thickness:'0'},{thickness:'NaN'},{editedBy:''},{approvedBy:''},{cadSize:null},{cadSize:{reference:'new:1',length:2,width:3}},{cadSize:{reference:'new:0',length:Infinity,width:3}},{drawingUnits:'feet'}]){
   const before=structuredClone(f.getState());assert.equal((await f.call('reportSaveJob',{...record,...patch},null,{})).ok,false);assert.deepEqual(f.getState(),before);
  }
  await f.ok('reportSaveJob',record,null,{});let job=(await f.ok('getCuts'))[0];assert.equal(job.length,'3');assert.equal(job.width,'4');assert.equal(job.editedBy,'Designer');assert.equal(job.approvedBy,'Mentor');assert.equal(job.sizingDrawingName,'plate.svg');
@@ -280,7 +281,7 @@ test('CAD jobs enforce form requirements, compute whole inch sizes and preserve 
  const backup=await f.ok('adminExportBackup',token);await f.ok('adminImportBackup',token,backup);assert.equal((await f.ok('getCuts'))[0].approvedBy,'Mentor');
  await f.ok('adminUndoReport',token,(await f.ok('adminListReports',token))[0]);job=(await f.ok('getCuts'))[0];assert.equal(job.editedBy,'Designer');assert.equal(job.length,'3');
  await f.ok('reportSaveCut',{title:'Older client edit',quantity:2,material:job.material,thickness:job.thickness},job,{});assert.equal((await f.ok('getCuts'))[0].approvedBy,'Mentor');
- await f.ok('reportSaveJob',{title:'No CAD',quantity:1,material:'Other',thickness:'0.25',editedBy:'Person',approvedBy:'Mentor',length:'999',width:'999'},null,{});const noCad=(await f.ok('getCuts')).find(j=>j.title==='No CAD');assert.equal(noCad.length,undefined);assert.equal(noCad.width,undefined);
+ await f.ok('reportSaveJob',{partImage:partPhoto,title:'No CAD',quantity:1,material:'Other',thickness:'0.25',editedBy:'Person',approvedBy:'Mentor',length:'999',width:'999'},null,{});const noCad=(await f.ok('getCuts')).find(j=>j.title==='No CAD');assert.equal(noCad.length,undefined);assert.equal(noCad.width,undefined);
 });
 
 test('completion restricts drawings to the job, protects admin bypass and atomically consumes whole stock without a drawing',async()=>{
@@ -297,7 +298,7 @@ test('job revisions default for legacy jobs, validate atomically, and survive ed
  const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');
  await f.ok('reportSaveCut',{title:'Legacy job',quantity:1},null,{});let job=(await f.ok('getCuts'))[0];assert.equal(job.revisionNumber,1);
  for(const revisionNumber of ['',0,-1,1.5,'A',1000001]){const before=structuredClone(f.getState());assert.equal((await f.call('reportSaveCut',{...job,revisionNumber},job,{})).ok,false);assert.deepEqual(f.getState(),before);}
- await f.ok('reportSaveJob',{...job,material:'Other',thickness:'.5',editedBy:'Operator',approvedBy:'Mentor',revisionNumber:'3'},job,{});job=(await f.ok('getCuts'))[0];assert.equal(job.revisionNumber,3);
+ await f.ok('reportSaveJob',{...job,partImage:partPhoto,material:'Other',thickness:'.5',editedBy:'Operator',approvedBy:'Mentor',revisionNumber:'3'},job,{});job=(await f.ok('getCuts'))[0];assert.equal(job.revisionNumber,3);
  await f.ok('reportSetCutPriority',job,'urgent');job=(await f.ok('getCuts'))[0];assert.equal(job.revisionNumber,3);
  await f.ok('reportSaveCut',{...job,revisionNumber:4},job,{});let backup=await f.ok('adminExportBackup',token);assert.equal(backup.cuts[0].revisionNumber,4);await f.ok('adminImportBackup',token,backup);
  await f.ok('adminUndoReport',token,(await f.ok('adminListReports',token))[0]);job=(await f.ok('getCuts'))[0];assert.equal(job.revisionNumber,3);
@@ -490,4 +491,21 @@ test('public revision revalidation and grouped admin reads preserve freshness an
  const settings=await f.ok('adminGetSettingsPanel',token);
  assert.deepEqual(Object.keys(settings).sort(),['accounts','materials','passwords','settings']);
  assert.ok(settings.passwords.every(row=>!('hash' in row)&&!('salt' in row)));
+});
+
+
+test('bulk start is atomic, version-checked and undoable for jobs from older releases',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');
+ for(const title of ['Batch A','Batch B'])await f.ok('reportSaveCut',{title,quantity:1},null,{});
+ const originals=await f.ok('getCuts'),before=structuredClone(f.getState());
+ assert.equal((await f.call('reportStartJobs',[originals[0],{...originals[1],version:'stale'}])).ok,false);
+ assert.deepEqual(f.getState(),before);
+ await f.ok('reportStartJobs',originals);
+ const jobs=await f.ok('getCuts');
+ assert.ok(jobs.every(job=>job.inProcess&&!job.completed&&!job.completedAt));
+ assert.deepEqual(jobs.map(job=>job.createdAt),originals.map(job=>job.createdAt));
+ assert.deepEqual(f.getState().data.rawMaterials,before.data.rawMaterials);
+ const started=structuredClone(f.getState());await f.ok('reportStartJobs',jobs);assert.deepEqual(f.getState(),started);
+ await f.ok('adminUndoReport',token,(await f.ok('adminListReports',token))[0]);
+ assert.equal((await f.ok('getCuts')).filter(job=>job.inProcess).length,1);
 });

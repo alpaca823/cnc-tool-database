@@ -479,6 +479,7 @@
     const filter=el('cutFilter').value,sortMode=el('cutSort').value,priorityFirst=sortMode==='priority',query=el('globalSearch').value.trim(),rank={urgent:0,high:1,normal:2,low:3};
     const pending=wsCuts.filter(item=>!item.completed);
     const cuts=wsFiltered(wsCuts,['title','material','notes','length','width','thickness','priority','revisionNumber']).filter(item=>filter==='all'||(filter==='completed'?item.completed:filter==='in-process'?!item.completed&&item.inProcess:filter==='queued'?!item.completed&&!item.inProcess:!item.completed)).sort((a,b)=>{
+      if(sortMode==='material')return Number(!a.material)-Number(!b.material)||(a.material||'').localeCompare(b.material||'',undefined,{sensitivity:'base',numeric:true});
       if(sortMode==='newest'||sortMode==='oldest'){const first=a.createdAt?Date.parse(a.createdAt):null,second=b.createdAt?Date.parse(b.createdAt):null;if(first===null||second===null)return Number(first===null)-Number(second===null);return sortMode==='newest'?second-first:first-second;}
       return Number(a.completed)-Number(b.completed)||(priorityFirst?rank[a.priority]-rank[b.priority]:0);
     });
@@ -538,6 +539,12 @@
     el('cancelCut').addEventListener('click',()=>{if(!adminBusy){el('cutEditor').hidden=true;wsCutOriginal=null;}});
     el('cutForm').addEventListener('submit',async event=>{
       event.preventDefault();if(adminBusy)return;const record={};for(const name of ['title','material','quantity','length','width','thickness','notes','priority','revisionNumber'])record[name]=el('cut'+name[0].toUpperCase()+name.slice(1)).value;
+      if(!jobPartImage){
+        const text='Upload a photo of the part.';
+        el('cutStatus').textContent=text;el('jobPartImageStatus').textContent=text;
+        wsRevealSection('jobPartImageUpload','jobPartImageUpload');
+        return;
+      }
       record.partImage=jobPartImage;record.editedBy=el('planReporter').value;record.approvedBy=el('jobApprovedBy').value;record.drawingUnits=el('jobDrawingUnits').value;record.cadSize=jobSize;
       record.drawingIds=wsDrawingIds.slice();record.newDrawings=wsNewDrawingFiles.slice();
       setBusy(true);el('cutFields').disabled=true;el('cutStatus').textContent='Saving cut…';

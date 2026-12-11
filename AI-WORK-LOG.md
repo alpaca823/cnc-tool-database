@@ -127,3 +127,12 @@ Copy this format for a new task:
 - Verification: The Notes and Job Queue workflow tests passed in both editions, including smooth and reduced-motion paths. The drawing-choice check also passed on the final build.
 - Deployment: Pages run 48666412979 succeeded and the live HTML matched the build. Shared API v36 unchanged.
 - Packages: Local, Pages and source archives built and verified.
+
+## 2026-12-11 — Job Queue material sort, required photo and bulk start
+- Version: 1.17.7
+- Status: In progress
+- Requested: Sort jobs by material, require a part image, mark selected jobs in process, and scan for errors.
+- Changed: Added Material (A–Z) within status groups, required the part photo on the job form and server save route, and added atomic bulk start with version checks and undo. Preserved existing photos and status actions for legacy jobs.
+- Verification: 40 backend cases passed, plus both-edition workflow and photo tests. Live empty selection and missing photo probes rejected safely. Broad suite is running.
+- Error scan: Last 24 hours showed five REST PATCH 500s for cnc_state and five Postgres statement timeouts. The state record is roughly 9.8 MB, a likely contributor. The logs do not identify specific job actions. Health, performance and security checks had no warnings. The latest 12 Pages deployments succeeded.
+- Deployment: API v37 deployed. Pages publication pending.
