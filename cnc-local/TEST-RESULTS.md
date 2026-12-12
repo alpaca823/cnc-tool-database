@@ -1,3 +1,9 @@
+# v1.17.11 validation
+
+The Feeds & Speeds browser test passed in both editions. The shared browser made no dedicated settings request with a current snapshot. After an edit from another session and cache expiration, it made one revision-checked workspace request and displayed the updated RPM. All 42 backend cases passed, including public field projection, photo reuse, and setting deletions.
+
+Read-only production checks on API v39 matched the direct lookup's values and image fallbacks. With the same saved revision, three revision checks took a median 0.556 seconds versus 1.873 seconds for three direct settings requests. A full snapshot grew from 693,919 to 694,782 bytes in the live samples. Shared first load still fetches the full workspace snapshot.
+
 # v1.17.10 validation
 
 Four browser commands passed in both editions: corner rotation and touch dragging, stock placement and offline export, job completion and undo, and public stock recording. Mouse and touch gestures changed the angle while keeping the center fixed. The existing quarter-turn buttons, slider, exact angle, and movement controls also passed. Tests used isolated data.

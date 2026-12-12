@@ -736,20 +736,29 @@ window.cncStockGeometry = (() => {
       return result;
     });
   }
-  function stepoverPercentage(state,item){
+  function stepoverPercentage(item,mill){
     if(item.stepoverPercent!==undefined)return Number(item.stepoverPercent);
-    const diameter=Number(state.mills.find(mill=>mill.number===item.mill)?.diameter);
+    const diameter=Number(mill?.diameter);
     if(item.stepover===undefined||!Number.isFinite(diameter)||diameter<=0)return undefined;
     const value=Number((Number(item.stepover)/diameter*100).toPrecision(12));return Number.isFinite(value)&&value>0&&value<=100?value:undefined;
   }
   function displayedSetting(state,item) {
-    const result = {...item};delete result.stepover;const percent=stepoverPercentage(state,item);if(percent!==undefined)result.stepoverPercent=percent;
     const material = state.materials.find(candidate => candidate.name === item.material);
     const mill = state.mills.find(candidate => candidate.number === item.mill);
+    const result = {...item};delete result.stepover;const percent=stepoverPercentage(item,mill);if(percent!==undefined)result.stepoverPercent=percent;
     // Keep old per-tool photos intact until the administrator explicitly saves
     // that material's shared image. New settings use the shared image directly.
     if (!result.materialImage && material && material.materialImage) result.materialImage = material.materialImage;
     if (!result.toolImage && mill && mill.toolImage) result.toolImage = mill.toolImage;
+    return result;
+  }
+  function feedValues(item,mill){
+    const result = {mill:item.mill,material:item.material,rpm:Number(item.rpm),feed:Number(item.feed),
+      depth:Number(item.depth),notes:item.notes};
+    if(item.plungeRate!==undefined)result.plungeRate=Number(item.plungeRate);
+    if(typeof item.coolantMist==='boolean')result.coolantMist=item.coolantMist;
+    const stepover=stepoverPercentage(item,mill);
+    if(stepover!==undefined)result.stepoverPercent=stepover;
     return result;
   }
   function originalMaterialIndex(materials,original) {
@@ -1016,18 +1025,29 @@ window.cncStockGeometry = (() => {
         rawSheets:state.rawMaterials.reduce((total,record) => total + record.quantity,0)};
     },
     getOptions() {
-      const settings = readState().settings;
-      return [...new Set(settings.map(item => item.mill))].sort((a,b) => a.localeCompare(b,undefined,{numeric:true}))
-        .map(mill => ({mill,materials:settings.filter(item => item.mill === mill).map(item => item.material).sort()}));
+      const groups=new Map();
+      for(const {mill,material} of readState().settings){
+        if(!groups.has(mill))groups.set(mill,[]);
+        groups.get(mill).push(material);
+      }
+      return [...groups].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true}))
+        .map(([mill,materials])=>({mill,materials:materials.sort()}));
+    },
+    getFeedSettings() {
+      const state=readState();
+      const mills=new Map(state.mills.map(mill=>[mill.number,mill]));
+      const materials=new Map(state.materials.map(material=>[material.name,material]));
+      return state.settings.map(item=>{
+        const mill=mills.get(item.mill),material=materials.get(item.material);
+        return {...feedValues(item,mill),toolImage:item.toolImage||mill?.toolImage||null,
+          materialImage:item.materialImage||material?.materialImage||null};
+      });
     },
     getSettings(mill,material) {
       const state = readState();
       const item = state.settings.find(item => item.mill === mill && item.material === material);
       if (!item) throw new Error('No settings found. Refresh the list and try again.');
-      const result = {...displayedSetting(state,item),rpm:Number(item.rpm),feed:Number(item.feed),depth:Number(item.depth)};
-      if (item.plungeRate !== undefined) result.plungeRate = Number(item.plungeRate);
-      // displayedSetting returns percentage-only stepover; legacy distances remain in backups.
-      return result;
+      return {...displayedSetting(state,item),...feedValues(item,state.mills.find(row=>row.number===mill))};
     },
     async adminLogin(username,password) {
       const state = readState();
@@ -1217,7 +1237,7 @@ window.cncStockGeometry = (() => {
       if(Object.prototype.hasOwnProperty.call(setting,'stepoverPercent')){
         delete item.stepover;
         // Preserve an unseen, unconvertible legacy distance until replaced by a percentage.
-        if(item.stepoverPercent===undefined&&previous?.stepover!==undefined&&previous.stepoverPercent===undefined&&stepoverPercentage(state,previous)===undefined)item.stepover=previous.stepover;
+        if(item.stepoverPercent===undefined&&previous?.stepover!==undefined&&previous.stepoverPercent===undefined&&stepoverPercentage(previous,state.mills.find(mill=>mill.number===previous.mill))===undefined)item.stepover=previous.stepover;
       }else if(previous?.stepoverPercent!==undefined){item.stepoverPercent=previous.stepoverPercent;delete item.stepover;}
       else if(previous?.stepover!==undefined&&!Object.prototype.hasOwnProperty.call(setting,'stepover'))item.stepover=previous.stepover;
       if (!state.materials.some(material => material.name === item.material)) throw new Error('Choose a saved material from the material list. Add the material first if it is missing.');

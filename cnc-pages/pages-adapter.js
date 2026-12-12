@@ -50,6 +50,16 @@
    }
    return value;
   },
+  async lookupFeedSettings(mill,material){
+   await queue;
+   const data=await this.workspaceData();
+   if(!Array.isArray(data.feedSettings))return this.call('getSettings',mill,material);
+   const row=data.feedSettings.find(item=>item.mill===mill&&item.material===material);
+   if(!row)throw Error('No settings found. Refresh the list and try again.');
+   return {...row,
+    toolImage:row.toolImage===undefined?data.mills.find(item=>item.number===mill)?.toolImage:row.toolImage,
+    materialImage:row.materialImage===undefined?data.materials.find(item=>item.name===material)?.materialImage:row.materialImage};
+  },
   workspaceData(){
    if(cached&&Date.now()<expires)return Promise.resolve(cached.data);
    const generation=cacheGeneration;

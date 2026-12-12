@@ -265,7 +265,11 @@
     clearResult(); const request = revision;
     el('show').disabled = true; el('status').textContent = 'Loading settings…';
     try {
-      const data = await rpc('getSettings', el('mill').value, el('material').value); if (request !== revision) return;
+      const mill=el('mill').value,material=el('material').value;
+      const data=typeof localDatabase().lookupFeedSettings==='function'
+        ? await localDatabase().lookupFeedSettings(mill,material)
+        : await rpc('getSettings',mill,material);
+      if (request !== revision) return;
       el('status').textContent = '';
       el('rpm').textContent = data.rpm.toLocaleString(undefined,{maximumFractionDigits:8}) + ' RPM';
       el('feed').textContent = formatValue(data.feed) + ' inch/min';

@@ -2,6 +2,11 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.11
+
+- Feeds & Speeds results use the shared workspace snapshot. Current settings open without an extra lookup, and expired snapshots check the database revision before displaying a result.
+- Reuse tool and material photos already loaded in the workspace, while preserving older per-setting photos.
+
 ## 1.17.10
 
 - Drag any rectangle corner handle around its center to rotate on the stock canvas with a mouse or touch.

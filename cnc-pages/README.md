@@ -64,3 +64,5 @@ The shared browser uses `getWorkspaceSnapshot` to recheck the public data revisi
 Job Queue supports Material (A–Z) within each stage and bulk Mark selected in process. Upload a part photo before saving a new or edited job. Existing photos can be kept when editing.
 
 Apply `supabase/compact-state.sql` before deploying v1.17.8. Validated saves send a state patch to the service-only RPC, which checks the revision and changes state atomically. Preview and sizing reads use a separate attached-file lookup and do not count as downloads.
+
+Feeds & Speeds uses the public workspace snapshot for cutting values and reuses photos already in that snapshot. When the snapshot expires, a lookup checks its revision before using it. The v1.17.11 API adds this catalogue without a database migration. The frontend can still call the single-setting route when connected to an older API.

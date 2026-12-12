@@ -531,3 +531,25 @@ test('small saves omit unchanged attachments while file reads keep attachment ch
  assert.equal((await f.ok('getCutDrawing',id)).data,data);
  console.log(`4 MiB fixture: ${Buffer.byteLength(patch)} save bytes vs ${Buffer.byteLength(JSON.stringify(before))} stored JSON bytes`);
 });
+
+test('snapshot feeds project public values and reuse shared photos without substituting other settings photos',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');
+ const photo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7l8AAAAASUVORK5CYII=';
+ await f.ok('adminSaveMaterial',token,{name:'A',materialImage:photo},null);
+ await f.ok('adminSaveMaterial',token,{name:'B'},null);
+ await f.ok('adminSaveMill',token,{number:'10',diameter:'.25'},null);
+ const setting={mill:'10',rpm:3200,feed:12,depth:'.08',plungeRate:4,stepoverPercent:25,units:'inch',coolantMist:false,notes:'Approved'};
+ await f.ok('adminSaveSetting',token,{...setting,material:'A',toolImage:photo},null);
+ await f.ok('adminSaveSetting',token,{...setting,material:'B'},null);
+ const first=await f.ok('getWorkspaceSnapshot');
+ assert.equal(first.data.mills[0].toolImage,photo);
+ const [a,b]=first.data.feedSettings;
+ assert.deepEqual(a,{mill:'10',material:'A',rpm:3200,feed:12,depth:.08,plungeRate:4,stepoverPercent:25,coolantMist:false,notes:'Approved'});
+ assert.equal(b.toolImage,null);
+ assert.equal(b.materialImage,undefined);
+ assert.equal('version' in b,false);
+ const saved=(await f.ok('adminListSettings',token)).find(item=>item.material==='B');
+ await f.ok('adminDeleteSetting',token,saved);
+ const latest=await f.ok('getWorkspaceSnapshot',first.revision);
+ assert.deepEqual(latest.data.feedSettings,[a]);
+});

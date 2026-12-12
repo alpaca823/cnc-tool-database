@@ -167,3 +167,11 @@ Copy this format for a new task:
 - Deployment: Pages run 48929535855 succeeded. The live site, preview, and all three on-demand assets matched the generated build. Supabase API unchanged.
 - Packages: Local, Pages and source ZIPs built and verified.
 - Remaining: None.
+
+## 2026-12-11 — Faster Feeds & Speeds lookups
+- Version: 1.17.11
+- Status: In progress
+- Requested: Make Feeds & Speeds load faster.
+- Changed: The shared snapshot includes public feed values and reuses workspace photos. The browser opens results from a current snapshot, checks revisions after expiry, and keeps a fallback for older backends. Offline results still read local data. Grouped mill/material options now use one pass.
+- Verification: 42 backend cases and the two-edition Feeds & Speeds browser check passed. Production values, image fallbacks and the revision-check timing were verified read-only. Broad suite pending.
+- Deployment: API v39 active. Pages pending.

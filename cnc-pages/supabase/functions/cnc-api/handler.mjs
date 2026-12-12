@@ -121,7 +121,15 @@ export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=cry
         const [mills,materials,dashboard,rawMaterials,notes,cuts,drawings]=await Promise.all(['getMills','getMaterials','getDashboard','getRawMaterials','getNotes','getCuts','getCutDrawings'].map(action=>database.call(action)));
         value={mills,materials,dashboard,rawMaterials,notes,cuts,drawings};
         if(name==='getWorkspaceSnapshot'){
-          value.options=await database.call('getOptions');
+          const [options,feedSettings]=await Promise.all([database.call('getOptions'),database.call('getFeedSettings')]);
+          // Reuse photos already in the public workspace. A null override suppresses a different setting's mill photo.
+          const toolImages=new Map(mills.map(mill=>[mill.number,mill.toolImage||null]));
+          const materialImages=new Map(materials.map(material=>[material.name,material.materialImage||null]));
+          for(const row of feedSettings){
+            if(row.toolImage===(toolImages.get(row.mill)||null))delete row.toolImage;
+            if(row.materialImage===(materialImages.get(row.material)||null))delete row.materialImage;
+          }
+          Object.assign(value,{options,feedSettings});
           value={revision:saved.revision+(changed?1:0),data:value};
         }
       } else value=await database.call(name,...args);

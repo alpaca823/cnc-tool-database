@@ -100,6 +100,7 @@
       ? await rpc('adminGetWorkspacePanels',reportToken).then(panel=>[panel.reports,panel.feedback,panel.downloads])
       : await Promise.all([rpc('adminListReports',reportToken),rpc('adminListFeedback',reportToken),null]);
     if (revision !== wsDataRevision || token!==reportToken) return;
+    if(data?.options)options=data.options;
     if(privatePanels){
       wsReports=reports;feedbackRows=feedback;drawingDownloadError=downloads?.error||'';drawingDownloadStats=Array.isArray(downloads)?downloads:null;
     }

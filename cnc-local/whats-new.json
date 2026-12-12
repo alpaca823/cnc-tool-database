@@ -1,5 +1,9 @@
 [
   {
+    "version": "1.17.11",
+    "notes": ["Feeds & Speeds results open faster using the shared data already loaded on the page."]
+  },
+  {
     "version": "1.17.10",
     "notes": ["Drag a corner handle to rotate a rectangle directly on the stock preview."]
   },
