@@ -1,5 +1,7 @@
 # v1.17.11 validation
 
+Broad verification passed all 48 test commands across both editions.
+
 The Feeds & Speeds browser test passed in both editions. The shared browser made no dedicated settings request with a current snapshot. After an edit from another session and cache expiration, it made one revision-checked workspace request and displayed the updated RPM. All 42 backend cases passed, including public field projection, photo reuse, and setting deletions.
 
 Read-only production checks on API v39 matched the direct lookup's values and image fallbacks. With the same saved revision, three revision checks took a median 0.556 seconds versus 1.873 seconds for three direct settings requests. A full snapshot grew from 693,919 to 694,782 bytes in the live samples. Shared first load still fetches the full workspace snapshot.
