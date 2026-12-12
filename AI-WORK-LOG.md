@@ -157,3 +157,11 @@ Copy this format for a new task:
 - Deployment: GitHub Pages run 48919078464 succeeded. The default live page and versioned URL matched the build, including the preview, offline template, drawing example and DWG decoder. No Supabase release was needed.
 - Packages: Local, Pages and source ZIPs produced by the public release packager.
 - Remaining: None.
+
+## 2026-12-11 — Drag-to-rotate corner handles
+- Version: 1.17.10
+- Status: In progress
+- Requested: Drag a corner around the rectangle to rotate it on the stock canvas.
+- Changed: Added four stock canvas rotation handles. Dragging a handle rotates around the starting center and updates the angle field and slider. Updated guides, release metadata and both generated editions.
+- Verification: Both-edition rectangle placement, stock-beta, public drawing placement and cut completion browser commands passed. Build, syntax and whitespace checks passed.
+- Deployment: Pending.

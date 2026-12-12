@@ -2,6 +2,10 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.10
+
+- Drag any rectangle corner handle around its center to rotate on the stock canvas with a mouse or touch.
+
 ## 1.17.9
 
 - Place one editable rectangle or square on stock. Enter dimensions or use drawing bounds, drag to position and rotate with a slider, 90° buttons or an exact angle. Existing cutouts keep their shapes.

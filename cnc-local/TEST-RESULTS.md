@@ -1,3 +1,7 @@
+# v1.17.10 validation
+
+Four browser commands passed in both editions: corner rotation and touch dragging, stock placement and offline export, job completion and undo, and public stock recording. Mouse and touch gestures changed the angle while keeping the center fixed. The existing quarter-turn buttons, slider, exact angle, and movement controls also passed. Tests used isolated data.
+
 # v1.17.9 validation
 
 The full suite passed 47 of 48 commands. The cut-order export check timed out during the run and passed on an isolated rerun using the finished build. All 48 checks passed across the two runs, including 41 shared backend cases.

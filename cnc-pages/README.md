@@ -49,7 +49,7 @@ Job Queue stages are In queue, In process and Done. Anyone can start/requeue job
 
 Mobile layout: Settings offers Comfortable (larger mobile touch targets) and Classic (the prior mobile spacing). Remember the choice per browser, independently of theme. Keep both layouts functional and preserve all job features in Classic.
 
-Choose **Place rectangle** in Materials or Inventory. Enter width and height in inches, or use a drawing to fill them in. Equal sides make a square. For a job’s sizing drawing, the starting size is the job’s rounded whole-inch size. Other CAD files use their measured bounds. Verify both dimensions, drag to position, and use the 90° buttons, slider or angle field. Recording removes the entire rectangle, including any holes or gaps in the drawing. Original attachments and older cutouts keep their shapes.
+Choose **Place rectangle** in Materials or Inventory. Enter width and height in inches, or use a drawing to fill them in. Equal sides make a square. For a job’s sizing drawing, the starting size is the job’s rounded whole-inch size. Other CAD files use their measured bounds. Verify both dimensions, drag the middle to move it, or drag a corner handle around the center to rotate. The 90° buttons, slider and angle field also rotate the rectangle. Recording removes the entire rectangle, including any holes or gaps in the drawing. Original attachments and older cutouts keep their shapes.
 
 A cut on a single shaped remnant updates that record. Cutting one of several sheets creates a separate remnant and leaves the other sheets intact.
 

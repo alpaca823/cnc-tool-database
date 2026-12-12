@@ -49,7 +49,33 @@ const legacy=[[1,1],[6,1],[1,6]];
    await fill('X',6);await fill('Y',1);assert.ok(await record.isDisabled(),'Cannot touch a prior cut');
    await fill('X',8);await fill('Y',4);
    await page.evaluate(()=>{window.pathChanges=0;new MutationObserver(()=>pathChanges++).observe(el('betaSheetPath'),{attributes:true});});
+   const handle=page.locator('#betaRotateHandles [data-rotate-corner]').first();
+   const rotationPoints=async degrees=>{
+    await page.locator('#betaCanvas').scrollIntoViewIfNeeded();
+    const [part,knob]=await Promise.all([page.locator('#betaPlaced').boundingBox(),handle.boundingBox()]);
+    const cx=part.x+part.width/2,cy=part.y+part.height/2;
+    const dx=knob.x+knob.width/2-cx,dy=knob.y+knob.height/2-cy;
+    return Array.from({length:7},(_,i)=>{
+     const angle=degrees*i/6*Math.PI/180;
+     return {x:cx+dx*Math.cos(angle)+dy*Math.sin(angle),y:cy+dy*Math.cos(angle)-dx*Math.sin(angle)};
+    });
+   };
    await fill('Width',6);
+   assert.equal(await page.locator('#betaRotateHandles [data-rotate-corner]').count(),4);
+   const beforeRotation=await page.evaluate(()=>betaBounds(betaPlaced()[0]));
+   const [start,...arc]=await rotationPoints(90);
+   await page.mouse.move(start.x,start.y);
+   await page.mouse.down();
+   for(const p of arc)await page.mouse.move(p.x,p.y);
+   await page.mouse.up();
+   assert.ok(Math.abs(Number(await page.inputValue('#betaAngle'))-90)<2);
+   assert.equal(await page.inputValue('#betaSlider'),'90');
+   const afterRotation=await page.evaluate(()=>betaBounds(betaPlaced()[0]));
+   for(const [left,right] of [['left','right'],['bottom','top']]){
+    assert.ok(Math.abs(beforeRotation[left]+beforeRotation[right]-afterRotation[left]-afterRotation[right])<1e-7);
+   }
+   await page.locator('#betaReset').click();
+   await fill('X',8);await fill('Y',4);
    await page.locator('#betaRight').click();
    assert.equal(await page.inputValue('#betaAngle'),'270');
    assert.deepEqual(await page.evaluate(()=>betaBounds(betaPlaced()[0])),{left:10,right:12,bottom:2,top:8,width:2,height:6});
@@ -80,8 +106,15 @@ const legacy=[[1,1],[6,1],[1,6]];
     ]});
    }
    await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-   await client.detach();
    assert.ok(Number(await page.inputValue('#betaX'))>13,'Moved the entire touch distance');
+   const touchArc=await rotationPoints(-45);
+   for(const [i,p] of touchArc.entries()){
+    await client.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[p]});
+   }
+   await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await client.detach();
+   assert.ok(Math.abs(Number(await page.inputValue('#betaAngle'))-315)<3,'Touch rotated the rectangle clockwise');
+   await page.locator('#betaReset').tap();
    await fill('X',10);await fill('Y',4);
    await page.setViewportSize({width:1280,height:960});
    page.once('dialog',d=>d.accept());await record.click();

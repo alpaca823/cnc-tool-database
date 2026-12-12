@@ -28,10 +28,17 @@ function initDrawingPlacement(){
       <input id="betaSlider" type="range" aria-label="Rotation in degrees" min="0" max="360" step="1" value="0">
       <button type="button" class="secondary" id="betaReset">Reset angle</button>
     </div>
-    <p class="hint">Drag the rectangle or enter X and Y from the sheet’s lower left. The whole rectangle will be removed.</p>
+    <p class="hint">Drag a corner handle in a circle to rotate. Drag the middle to move, or enter X and Y from the sheet’s lower left. The whole rectangle will be removed.</p>
     <svg id="betaCanvas" class="beta-canvas" role="img" aria-label="Stock sheet and movable rectangle">
       <path id="betaSheetPath" fill="var(--stock-shape-fill)" fill-rule="evenodd" transform="scale(1,-1)"></path>
       <path id="betaPlaced" transform="scale(1,-1)" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+      <g id="betaRotateHandles" aria-hidden="true">
+        ${Array.from({length:4},()=>`<g data-rotate-corner>
+          <circle class="rotation-hit" r="15"></circle>
+          <circle class="rotation-knob" r="9"></circle>
+          <path class="rotation-arrow" d="M-4 1a4 4 0 1 0 1-4l-1 1m0-3v3h3"></path>
+        </g>`).join('')}
+      </g>
     </svg>
     <p id="betaSummary" class="hint"></p><p id="betaStatus" role="status" class="status"></p>
     <div class="actions"><button id="betaRecord" type="button" disabled>Record cut on one sheet</button><button id="betaClean" type="button" class="secondary" disabled>Download rectangle DXF</button></div>
@@ -51,20 +58,43 @@ function initDrawingPlacement(){
   el('betaClean').addEventListener('click',betaDownloadRectangle);
   const svg=el('betaCanvas');
   svg.addEventListener('pointerdown',e=>{
-    if(e.target.id!=='betaPlaced'||betaDrag||adminBusy||e.button!==0)return;
-    const rect=betaRectangle(el('betaAngle').valueAsNumber);
-    betaDrag={id:e.pointerId,p:betaPoint(e),x:Number(el('betaX').value),y:Number(el('betaY').value),
-      maxX:betaSheet.l-rect.width,maxY:betaSheet.w-rect.height};
+    const corner=e.target.closest('[data-rotate-corner]');
+    if((!corner&&e.target.id!=='betaPlaced')||betaDrag||adminBusy||e.button!==0)return;
+    const angle=el('betaAngle').valueAsNumber;
+    const rect=betaRectangle(angle),p=betaPoint(e);
+    const x=el('betaX').valueAsNumber,y=el('betaY').valueAsNumber;
+    if(corner){
+      const cx=x+rect.width/2,cy=y+rect.height/2;
+      betaDrag={id:e.pointerId,cx,cy,angle,start:Math.atan2(p.y-cy,p.x-cx)};
+    }else{
+      betaDrag={id:e.pointerId,p,x,y,maxX:betaSheet.l-rect.width,maxY:betaSheet.w-rect.height};
+    }
     svg.setPointerCapture(e.pointerId);
   });
   svg.addEventListener('pointermove',e=>{
     if(betaDrag?.id!==e.pointerId)return;
     const p=betaPoint(e);
+    if(betaDrag.cx!==undefined){
+      const {cx,cy,angle,start}=betaDrag;
+      const dx=p.x-cx,dy=p.y-cy;
+      if(Math.hypot(dx,dy)*svg.getScreenCTM().a<4)return;
+      const degrees=angle+(Math.atan2(dy,dx)-start)*180/Math.PI;
+      const next=((Math.round(degrees*10)%3600+3600)%3600)/10;
+      const rect=betaRectangle(next);
+      el('betaAngle').value=next;
+      el('betaX').value=cx-rect.width/2;
+      el('betaY').value=cy-rect.height/2;
+      betaRender();
+      return;
+    }
     el('betaX').value=Math.max(0,Math.min(betaDrag.maxX,(betaDrag.x+p.x-betaDrag.p.x).toFixed(3)));
     el('betaY').value=Math.max(0,Math.min(betaDrag.maxY,(betaDrag.y+p.y-betaDrag.p.y).toFixed(3)));
     betaRender();
   });
   for(const name of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(name,e=>{if(betaDrag?.id===e.pointerId)betaDrag=null;});
+  new ResizeObserver(()=>{
+    if(el('betaPlaced').hasAttribute('d'))betaRenderHandles(betaPlaced()[0]);
+  }).observe(svg);
   betaResetSize();betaRefresh();
 }
 function betaOpenStock(id){
@@ -130,7 +160,7 @@ function betaDrawStock(source){
   const svg=el('betaCanvas'),path=el('betaSheetPath');
   betaDrag=null;betaSheet=null;
   if(!source){path.removeAttribute('d');el('betaSummary').textContent='';return;}
-  const l=Number(source.length),w=Number(source.width),pad=Math.max(l,w)*.04,cuts=source.cutouts||[];
+  const l=Number(source.length),w=Number(source.width),pad=Math.max(l,w)*.12,cuts=source.cutouts||[];
   svg.setAttribute('viewBox',[-pad,-w-pad,l+2*pad,w+2*pad].join(' '));
   path.setAttribute('d',betaG().path([[0,0],[l,0],[l,w],[0,w]])+cuts.map(betaG().path).join(''));
   const remaining=l*w-cuts.reduce((n,p)=>n+betaG().area(p),0);
@@ -149,6 +179,20 @@ function betaCheckPlacement(ring){
     if(g.inside(ring[0],hole.points)||g.inside(hole.points[0],ring)||g.edgesMeet(ring,hole.points))throw Error('Move the rectangle away from earlier cuts. Edges cannot touch.');
   }
   if(g.area(ring)>=remaining-1e-6)throw Error('The cut must leave some material.');
+}
+function betaRenderHandles(ring){
+  const group=el('betaRotateHandles');
+  const scale=ring&&el('betaCanvas').getScreenCTM()?.a;
+  group.style.display=scale>0?'':'none';
+  if(!(scale>0))return;
+  const cx=(ring[0][0]+ring[2][0])/2,cy=(ring[0][1]+ring[2][1])/2;
+  ring.forEach(([x,y],i)=>{
+    const dx=x-cx,dy=y-cy;
+    // Offset the handles away from the part so small parts remain draggable.
+    const offset=15/(Math.hypot(dx,dy)*scale);
+    group.children[i].setAttribute('transform',
+      `translate(${x+dx*offset} ${-y-dy*offset}) scale(${1/scale})`);
+  });
 }
 function betaRender(){
   if(!el('betaCanvas'))return;
@@ -172,6 +216,7 @@ function betaRender(){
     if(betaLoading||(!el('betaWidth').value&&!el('betaHeight').value))status.classList.add('waiting');
     node.classList.add('invalid');status.textContent=error.message;
   }
+  betaRenderHandles(ring);
 }
 function betaResetSize(){
   ++betaLoadRevision;betaCancelDwg();betaDimensions=null;betaLoading=false;betaDrag=null;

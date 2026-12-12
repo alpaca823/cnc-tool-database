@@ -779,6 +779,11 @@ details[open] > summary { margin-bottom: 14px; }
 }
 #betaPlaced { cursor:grab; fill:#1369f5aa; stroke:#0751cf; }
 #betaPlaced.invalid { fill:#dc3131ad; stroke:#aa1717; }
+#betaRotateHandles .rotation-hit { fill:transparent; cursor:grab; }
+.beta-canvas:active .rotation-hit { cursor:grabbing; }
+#betaRotateHandles .rotation-knob { fill:var(--surface); stroke:var(--blue); stroke-width:1.5; pointer-events:none; }
+#betaRotateHandles .rotation-arrow { fill:none; stroke:var(--text); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+#betaRotateHandles g:hover .rotation-knob { fill:var(--blue-soft); }
 .beta-canvas:active #betaPlaced { cursor:grabbing; }
 @media(max-width:650px) {
   .placement-sizing { grid-template-columns:1fr; gap:0; }

@@ -1,5 +1,9 @@
 [
   {
+    "version": "1.17.10",
+    "notes": ["Drag a corner handle to rotate a rectangle directly on the stock preview."]
+  },
+  {
     "version": "1.17.9",
     "notes": [
       "Place a square or rectangle on stock using your own measurements or the drawing size.",
