@@ -2,6 +2,10 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.13
+
+- Keep the Materials heading in view when a mouse user selects a material in a narrow desktop window. Narrow touch screens still scroll to the selected details when needed.
+
 ## 1.17.12
 
 - Open Materials at the top when navigating from another page so the sticky header leaves its title visible.

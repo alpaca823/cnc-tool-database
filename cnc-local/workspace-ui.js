@@ -239,7 +239,17 @@
       card.classList.toggle('selected',item.name === wsSelectedMaterialName); card.setAttribute('aria-pressed',String(item.name === wsSelectedMaterialName));
       if (item.materialImage) {const image = wsNode('img'); image.loading='lazy'; image.decoding='async'; image.src = item.materialImage; image.alt = ''; card.append(image);}
       card.append(wsNode('h3',item.name),wsNode('p',rows.length ? sheets + ' sheets recorded · ' + rows.length + (rows.length === 1 ? ' entry' : ' entries') : 'No sheet inventory recorded'));
-      card.addEventListener('click',() => {wsSelectedMaterialName = item.name; wsRawOriginal = null; wsRawEditorOpen = false; el('rawMaterialEditor').hidden = true; wsRenderMaterials(); wsRenderRawMaterials(); if(matchMedia('(max-width: 900px)').matches)wsRevealSection('materialDetailTitle');});
+      card.addEventListener('click',() => {
+        wsSelectedMaterialName = item.name;
+        wsRawOriginal = null;
+        wsRawEditorOpen = false;
+        el('rawMaterialEditor').hidden = true;
+        wsRenderMaterials();
+        wsRenderRawMaterials();
+        if (matchMedia('(max-width: 900px) and (pointer: coarse)').matches) {
+          wsRevealSection('materialDetailTitle');
+        }
+      });
       el('publicMaterialList').append(card);
     });
     const selected = wsMaterials.find(item => item.name === wsSelectedMaterialName);

@@ -1,5 +1,9 @@
 [
   {
+    "version": "1.17.13",
+    "notes": ["Keep the Materials heading visible when selecting a material in a narrow desktop window."]
+  },
+  {
     "version": "1.17.12",
     "notes": ["Keep the Materials title visible when switching from a scrolled Job Queue."]
   },

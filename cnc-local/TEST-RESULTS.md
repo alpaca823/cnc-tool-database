@@ -1,3 +1,7 @@
+# v1.17.13 validation
+
+The direct Aluminium → Lexan switch clipped the title on v1.17.12 in desktop Chromium at a narrow viewport. The expanded regression checks the switch at 880 px and 1440 px, and keeps coverage for the sidebar reset after the Done queue. Both editions passed. The offline Materials suite also passed.
+
 # v1.17.12 validation
 
 The new desktop regression reproduced the hidden Materials title on v1.17.11. On the fixed build, scrolling several screens down in Job Queue → Done, opening Materials, and selecting Lexan left the title fully below the sticky header at both steps. The regression passed in both editions. The Materials master/detail and both-edition Job Queue workflow checks also passed. Test records were isolated, and the release has no backend changes.

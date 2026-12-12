@@ -6,7 +6,7 @@ const {fixture} = require('./shared-fixture.cjs');
 
 async function verify(browser, edition) {
   const backend = await fixture();
-  const context = await browser.newContext({viewport:{width:1440,height:800}});
+  const context = await browser.newContext({viewport:{width:1440,height:800},reducedMotion:'reduce'});
   const page = await context.newPage();
   const origin = 'http://localhost:31508';
   const api = 'https://project.supabase.co/functions/v1/cnc-api';
@@ -31,41 +31,59 @@ async function verify(browser, edition) {
     await page.waitForFunction(()=>!document.getElementById('loginFields').disabled);
     await page.evaluate(async ()=>{
       const admin = await rpc('adminLogin','admin','Feds201');
-      for(const material of ['Aluminum','Lexan']){
+      for(const material of ['Aluminium','Lexan']){
         await rpc('adminSaveMaterial',admin.token,{name:material},null);
         for(let i=0;i<7;i++){
           await rpc('adminSaveRawMaterial',admin.token,{material,length:12+i,width:10,quantity:2},null);
         }
       }
+      for(let i=0;i<15;i++)await rpc('adminSaveMaterial',admin.token,{name:'Sample material '+i},null);
       for(let i=0;i<20;i++)await rpc('reportSaveCut',{title:'Completed fixture '+i,quantity:1,completed:true},null,{});
       await rpc('adminLogout',admin.token);
       await refreshWorkspaceData();
     });
+    const materialsNav = page.locator('.nav-button[data-page=materials]');
+    const lexan = page.locator('#publicMaterialList button[data-material="Lexan"]');
+    const aluminium = page.locator('#publicMaterialList button[data-material="Aluminium"]');
+    const measure = ()=>page.evaluate(()=>{
+      const header = document.querySelector('.app-topbar').getBoundingClientRect();
+      const heading = document.getElementById('pageTitle').getBoundingClientRect();
+      return {scroll:scrollY,headerBottom:header.bottom,titleTop:heading.top,titleBottom:heading.bottom};
+    });
+    function assertHeading(geometry,step){
+      assert.ok(geometry.titleTop>=geometry.headerBottom,edition+' after '+step+' '+JSON.stringify(geometry));
+      assert.equal(geometry.scroll,0,edition+' must preserve the top after '+step);
+    }
+
+    // Chrome on a desktop can have a narrow viewport, including when zoomed in.
+    for(const width of [880,1440]){
+      await page.setViewportSize({width,height:width===880?440:800});
+      await materialsNav.click();
+      await aluminium.click();
+      assert.equal(await page.locator('#materialDetailTitle').textContent(),'Aluminium');
+      await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+      const before = await measure();
+      assertHeading(before,'starting on Aluminium at '+width+' px');
+      await lexan.click();
+      assert.equal(await page.locator('#materialDetailTitle').textContent(),'Lexan');
+      const after = await measure();
+      assertHeading(after,'switching Aluminium → Lexan at '+width+' px');
+      assert.equal(after.titleTop,before.titleTop,'Materials heading stayed in place');
+    }
+
     await page.locator('.nav-button[data-page=cuts]').click();
     await page.locator('#cutFilter').selectOption({label:'Done'});
     assert.equal(await page.locator('#cutList article').count(),20);
     await page.evaluate(()=>window.scrollTo({top:innerHeight*3,behavior:'instant'}));
     assert.ok(await page.evaluate(()=>scrollY>=innerHeight*2),'Done queue must be scrolled several screens');
 
-    await page.locator('.nav-button[data-page=materials]').click();
-    const measure = ()=>page.evaluate(()=>{
-      const header = document.querySelector('.app-topbar').getBoundingClientRect();
-      const heading = document.getElementById('pageTitle').getBoundingClientRect();
-      return {scroll:scrollY,headerBottom:header.bottom,titleTop:heading.top,titleBottom:heading.bottom};
-    });
-    const onArrival = await measure();
-    const lexan = page.locator('#publicMaterialList button[data-material="Lexan"]');
+    await materialsNav.click();
+    assertHeading(await measure(),'entering Materials from the Done queue');
+    await aluminium.click();
     await lexan.click();
-    await page.getByRole('heading',{name:'Lexan',exact:true}).last().waitFor();
-    assert.equal(await page.locator('#materialDetailTitle').textContent(),'Lexan');
-    const afterSelection = await measure();
-    for(const [step,geometry] of [['entering Materials',onArrival],['selecting Lexan',afterSelection]]){
-      assert.ok(geometry.titleTop>=geometry.headerBottom,
-        edition+' after '+step+' '+JSON.stringify(geometry));
-      assert.equal(geometry.scroll,0,edition+' should start Materials at the top');
-    }
+    assertHeading(await measure(),'selecting Lexan after the Done queue');
     assert.deepEqual(errors,[]);
-    console.log('PASS '+edition+' desktop Done queue → deep scroll → Materials → Lexan');
+    console.log('PASS '+edition+' desktop Aluminium → Lexan at narrow and wide widths, plus Done queue → Materials');
   }finally{await context.close();}
 }
 

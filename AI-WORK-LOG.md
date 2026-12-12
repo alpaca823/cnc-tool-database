@@ -187,3 +187,11 @@ Copy this format for a new task:
 - Deployment: Pages run 49034781036 succeeded. The live default and versioned URLs and offline template matched the generated build. No API deployment or production record changes.
 - Packages: Local, Pages and source ZIPs built and verified.
 - Remaining: None.
+
+## 2026-12-12 — Prevent the desktop material selection scroll jump
+- Version: 1.17.13
+- Status: In progress
+- Requested: Keep the Materials title visible when switching directly from Aluminium to Lexan, retain the sidebar fix, and verify the deployed page without shop writes.
+- Changed: Gate material detail auto-scroll on a narrow viewport and a coarse primary pointer. Keep the sidebar scroll reset. Extend the desktop heading regression for direct selection at 880 px and 1440 px.
+- Verification: Reproduced clipping in the fixture and on the live v1.17.12 site at 880 × 475 using read-only data. The expanded regression passed in both editions and the offline Materials suite passed.
+- Deployment: Pending.
