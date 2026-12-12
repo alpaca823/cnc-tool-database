@@ -149,10 +149,11 @@ Copy this format for a new task:
 
 ## 2026-12-11 — Rectangular stock placement, rotation and startup performance
 - Version: 1.17.9
-- Status: In progress
+- Status: Complete
 - Requested: Place a square or rectangle on stock, simplify rotation and improve speed in both supported editions.
 - Changed: Reworked stock-beta.js, cut-completion.js, workspace-ui.js and workspace.css for one editable four-corner stock cut with quarter turns, a slider, exact angles and touch dragging. Kept old cutouts, attachment bytes, conflict checks and complete-sheet validation. Matching job sizes skip CAD reads. job-form.js reuses measurements on unit changes.
 - Changed: Updated app-shell.html, the DWG reader and worker, both build scripts, the Pages adapter and publish workflow to load large shared assets on demand with integrity checks for code-bearing files. Local copies remain self-contained. Updated the browser fixtures and tests, release metadata, generated outputs, instructions and guides. No API or database changes.
 - Verification: Full suite passed 47/48 commands, including 41 shared backend cases. The cut-order export timed out and passed in isolation on the finished build. Integrity, syntax and whitespace checks passed. See TEST-RESULTS.md for isolated load and placement measurements.
-- Deployment: Pending
-- Remaining: Finish verification, publish, check deployed assets and package.
+- Deployment: GitHub Pages run 48919078464 succeeded. The default live page and versioned URL matched the build, including the preview, offline template, drawing example and DWG decoder. No Supabase release was needed.
+- Packages: Local, Pages and source ZIPs produced by the public release packager.
+- Remaining: None.
