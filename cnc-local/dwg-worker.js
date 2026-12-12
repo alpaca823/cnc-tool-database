@@ -3,7 +3,13 @@
 self.onmessage=async event=>{
   try{
     const {bytes,wasmGzip}=event.data;
-    const zipped=Uint8Array.from(atob(wasmGzip),c=>c.charCodeAt(0));
+    let zipped;
+    if(Uint8Array.fromBase64)zipped=Uint8Array.fromBase64(wasmGzip);
+    else{
+      const binary=atob(wasmGzip);
+      zipped=new Uint8Array(binary.length);
+      for(let i=0;i<binary.length;i++)zipped[i]=binary.charCodeAt(i);
+    }
     const wasmBinary=new Uint8Array(await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     const module=await createModule({wasmBinary,locateFile:()=>'embedded.wasm',print:()=>{},printErr:()=>{}});
     module.FS.writeFile('outline.dwg',new Uint8Array(bytes));

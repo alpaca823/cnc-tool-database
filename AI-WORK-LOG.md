@@ -146,3 +146,13 @@ Copy this format for a new task:
 - Verification: 41 backend cases passed. A note save in a 4 MiB attachment fixture sent 303 bytes instead of roughly 5.6 MB. Rolled-back SQL probes confirmed patch accuracy, stale rejection and permissions. Live drawing-read median was 0.415 s versus 1.527 s, three requests each; no download activity was counted. Broad suite passed 47/47 commands. Supabase checks returned no warnings.
 - Deployment: Compact-state SQL and API v38 deployed. Pages run 48866000121 succeeded and live v1.17.8 matched the build.
 - Packages: Local, Pages and source archives built and verified.
+
+## 2026-12-11 — Rectangular stock placement, rotation and startup performance
+- Version: 1.17.9
+- Status: In progress
+- Requested: Place a square or rectangle on stock, simplify rotation and improve speed in both supported editions.
+- Changed: Reworked stock-beta.js, cut-completion.js, workspace-ui.js and workspace.css for one editable four-corner stock cut with quarter turns, a slider, exact angles and touch dragging. Kept old cutouts, attachment bytes, conflict checks and complete-sheet validation. Matching job sizes skip CAD reads. job-form.js reuses measurements on unit changes.
+- Changed: Updated app-shell.html, the DWG reader and worker, both build scripts, the Pages adapter and publish workflow to load large shared assets on demand with integrity checks for code-bearing files. Local copies remain self-contained. Updated the browser fixtures and tests, release metadata, generated outputs, instructions and guides. No API or database changes.
+- Verification: Full suite passed 47/48 commands, including 41 shared backend cases. The cut-order export timed out and passed in isolation on the finished build. Integrity, syntax and whitespace checks passed. See TEST-RESULTS.md for isolated load and placement measurements.
+- Deployment: Pending
+- Remaining: Finish verification, publish, check deployed assets and package.

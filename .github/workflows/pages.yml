@@ -23,6 +23,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html preview.html config.js CHANGELOG.md .nojekyll _site/
+          cp cnc-pages/public/{offline.html,dwg-runtime.json,drawing-example.png} _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

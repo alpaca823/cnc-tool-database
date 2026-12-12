@@ -9,6 +9,7 @@ const{fixture}=require('./shared-fixture.cjs');
 
 
 
+  if(mode==='shared')await require('./static-assets.cjs')(context);
   await page.goto('http://localhost:31477/');await page.waitForFunction(()=>!document.getElementById('loginFields').disabled);
   await page.evaluate(async()=>{const{token}=await cncLocal.call('adminLogin','admin','Feds201');await cncLocal.call('adminSaveMill',token,{number:'PUBLIC',name:'Student mill',quantity:2},null);await cncLocal.call('adminSaveMaterial',token,{name:'Sheet'},null);await cncLocal.call('adminSaveRawMaterial',token,{material:'Sheet',length:96,width:48,quantity:2},null);await cncLocal.call('adminSaveCut',token,{title:'Public job',quantity:1},null);});
   await page.reload();await page.waitForFunction(()=>!document.getElementById('loginFields').disabled);page.on('dialog',d=>d.accept());

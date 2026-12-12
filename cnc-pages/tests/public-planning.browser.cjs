@@ -11,6 +11,7 @@ const{fixture}=require('./shared-fixture.cjs');
 
 
 
+  if(mode==='shared')await require('./static-assets.cjs')(context);
   await page.goto('http://localhost:31482/');await page.waitForFunction(()=>!document.getElementById('loginFields').disabled);page.on('dialog',d=>d.accept());
   await page.locator('.nav-button[data-page=dashboard]').click();assert.match(await page.locator('#dashboardCuts').textContent(),/No pending cuts/);await page.locator('.nav-button[data-page=cuts]').click();await page.locator('#addCut').click();await page.locator('#cutEditor').waitFor({state:'visible'});assert.equal(await page.locator('#workspace').isVisible(),false);
   await page.locator('#cutTitle').fill('First public cut');await page.locator('#cutQuantity').fill('2');await page.locator('#cutPriority').selectOption('urgent');await page.locator('#planReporter').fill('Student');await requiredJob(page);await page.locator('#cutForm button[type=submit]').click();await page.locator('#cutEditor').waitFor({state:'hidden'});await page.locator('#cutList article').waitFor();

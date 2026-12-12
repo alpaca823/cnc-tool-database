@@ -1,63 +1,249 @@
-// Public drawing placement. No experimental navigation is created.
-let betaStockId='',betaOutline=null,betaName='',betaDrag=null,betaAutoClosed=[],betaCurved=false,betaOutlineDetails=[];
+// Public stock placement. CAD files supply dimensions only. Historical cutouts retain their exact paths.
+let betaStockId='',betaSheet=null,betaDrag=null,betaLoadRevision=0,betaDimensions=null,betaLoading=false;
 const betaG=()=>window.cncStockGeometry;
 function initDrawingWorkspace(){
   if(!el('placementPage'))initDrawingPlacement();
 }
 function initDrawingPlacement(){
   const panel=wsNode('section');panel.id='placementPage';panel.className='workspace-view';panel.dataset.page='placement';panel.hidden=true;
-  panel.innerHTML=`<section class="card"><h2>Drawing placement</h2><div id="placementJobContext" class="mentor-notice" hidden></div><p class="hint">Plan a full-depth cut on one sheet. Drag the blue outline or enter its position in inches. The remaining footprint keeps the cutout. Other sheets stay unchanged.</p><p class="hint">Use DWG/DXF lines, arcs, circles or 2D polylines, or SVG lines, polygons and rectangles. Connected edges join automatically; open outlines close with a straight edge shown in orange. Separate outlines move together. Up to 5,000 vertices per outline and 20,000 per footprint are supported. Internal holes and tabs stay visible as reference; recording removes the outer part footprint. Construction guides are ignored when finding the cut outline. Splines and VCarve files are not supported. Circular curves are approximated with short straight segments for stock tracking, not CNC toolpaths. Text stamps such as “IN PROGRESS” and dimensions are omitted from placement. DWG decoding runs locally in your browser. No toolpath or kerf compensation is calculated.</p><label for="betaStock">Stock sheet or remnant</label><select id="betaStock"></select><label for="betaExistingDrawing">Reuse a Job Queue drawing</label><select id="betaExistingDrawing"><option value="">Choose an existing DWG, DXF or SVG (optional)</option></select><label for="betaDrawing">Or upload an outline (up to 5 MB)</label><input id="betaDrawing" type="file" accept=".dwg,.dxf,.svg"><label for="betaUnits">Drawing units</label><select id="betaUnits"><option value="1">Inches</option><option value="0.03937007874015748">Millimeters (converted to inches)</option></select><div class="beta-controls"><label>X (inch)<input id="betaX" type="number" step="0.01" value="0"></label><label>Y (inch)<input id="betaY" type="number" step="0.01" value="0"></label><label>Rotation (degrees)<input id="betaAngle" type="number" step="1" value="0"></label><label>Outline width (inch)<input id="betaWidth" type="number" min="0.001" step="0.01"></label></div><p class="hint">X/Y position the drawing’s lower-left bounding corner; width scales it proportionally. Confirm the size before recording.</p><svg id="betaCanvas" class="beta-canvas" role="img" aria-label="Stock footprint and movable drawing"></svg><p id="betaSummary" class="hint"></p><p id="betaStatus" role="status" class="status"></p><div class="actions"><button id="betaRecord" type="button" disabled>Record cut on one sheet</button><button id="betaClean" type="button" class="secondary" disabled>Download footprint DXF</button></div><p class="hint">Anyone can record a cut. Reports are logged; only admins can undo them in Settings, unless later edits conflict. Disconnected scraps remain grouped in one remnant record. Dimensions show the original sheet bounds; only the shaded area is available.</p></section>`;
+  panel.innerHTML=`<section class="card">
+    <div id="placementJobContext" class="mentor-notice" hidden></div>
+    <label for="betaStock">Stock sheet or remnant</label><select id="betaStock"></select>
+    <div id="placementSizing" class="placement-sizing">
+      <label>Use a job drawing for size<select id="betaExistingDrawing"></select></label>
+      <label>Or upload DWG, DXF or SVG (up to 5 MB)<input id="betaDrawing" type="file" accept=".dwg,.dxf,.svg"></label>
+    </div>
+    <label id="betaUnitsLabel" hidden>Drawing units<select id="betaUnits"><option value="1">Inches</option><option value="0.03937007874015748">Millimeters (converted to inches)</option></select></label>
+    <p id="betaSizeNote" class="hint"></p>
+    <div class="beta-controls">
+      <label>Width (in)<input id="betaWidth" type="number" min="0.001" step="any" inputmode="decimal" placeholder="Width"></label>
+      <label>Height (in)<input id="betaHeight" type="number" min="0.001" step="any" inputmode="decimal" placeholder="Height"></label>
+      <label>X (in)<input id="betaX" type="number" step="any" inputmode="decimal" value="0"></label>
+      <label>Y (in)<input id="betaY" type="number" step="any" inputmode="decimal" value="0"></label>
+    </div>
+    <div class="placement-turns" role="group" aria-label="Rotate rectangle">
+      <button type="button" class="secondary" id="betaLeft" aria-label="Rotate left 90 degrees">↶ 90°</button>
+      <label>Angle (°)<input id="betaAngle" type="number" step="any" value="0"></label>
+      <button type="button" class="secondary" id="betaRight" aria-label="Rotate right 90 degrees">↷ 90°</button>
+      <input id="betaSlider" type="range" aria-label="Rotation in degrees" min="0" max="360" step="1" value="0">
+      <button type="button" class="secondary" id="betaReset">Reset angle</button>
+    </div>
+    <p class="hint">Drag the rectangle or enter X and Y from the sheet’s lower left. The whole rectangle will be removed.</p>
+    <svg id="betaCanvas" class="beta-canvas" role="img" aria-label="Stock sheet and movable rectangle">
+      <path id="betaSheetPath" fill="var(--stock-shape-fill)" fill-rule="evenodd" transform="scale(1,-1)"></path>
+      <path id="betaPlaced" transform="scale(1,-1)" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+    </svg>
+    <p id="betaSummary" class="hint"></p><p id="betaStatus" role="status" class="status"></p>
+    <div class="actions"><button id="betaRecord" type="button" disabled>Record cut on one sheet</button><button id="betaClean" type="button" class="secondary" disabled>Download rectangle DXF</button></div>
+    <p class="hint">Only admins can undo recorded cuts in Settings. The original drawing stays unchanged.</p>
+  </section>`;
   document.querySelector('main').append(panel);
   el('betaStock').addEventListener('change',()=>{betaStockId=el('betaStock').value;betaRender();});
   el('betaDrawing').addEventListener('change',()=>{el('betaExistingDrawing').value='';betaLoad();});
   el('betaExistingDrawing').addEventListener('change',()=>{el('betaDrawing').value='';betaLoad();});
-  for(const id of ['betaX','betaY','betaAngle','betaWidth'])el(id).addEventListener('input',betaRender);
-  el('betaUnits').addEventListener('change',()=>{if(el('betaDrawing').files.length||el('betaExistingDrawing').value)betaLoad();});
+  for(const id of ['betaX','betaY','betaAngle','betaWidth','betaHeight'])el(id).addEventListener('input',betaRender);
+  el('betaUnits').addEventListener('change',betaApplyDimensions);
+  el('betaLeft').addEventListener('click',()=>betaRotate(90));
+  el('betaRight').addEventListener('click',()=>betaRotate(-90));
+  el('betaReset').addEventListener('click',()=>betaRotate(0));
+  el('betaSlider').addEventListener('input',e=>betaRotate(0,e.target.valueAsNumber));
   el('betaRecord').addEventListener('click',betaRecord);
-  el('betaClean').addEventListener('click',()=>{if(!betaOutline)return;try{const rings=betaPlaced(),pairs=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','1','0','ENDSEC','0','SECTION','2','ENTITIES'];for(const ring of rings){pairs.push('0','LWPOLYLINE','100','AcDbEntity','8','0','100','AcDbPolyline','90',String(ring.length),'70','1');for(const p of ring)pairs.push('10',String(p[0]),'20',String(p[1]));}pairs.push('0','ENDSEC','0','EOF');saveDownload(pairs.join('\n')+'\n','application/dxf','clean-outline.dxf');}catch(error){el('betaStatus').textContent=error.message;}});
-  const svg=el('betaCanvas');svg.addEventListener('pointerdown',e=>{if(e.target.id!=='betaPlaced')return;betaDrag={p:betaPoint(e),x:Number(el('betaX').value),y:Number(el('betaY').value)};svg.setPointerCapture(e.pointerId);});
-  svg.addEventListener('pointermove',e=>{if(!betaDrag)return;const p=betaPoint(e);el('betaX').value=(betaDrag.x+p.x-betaDrag.p.x).toFixed(3);el('betaY').value=(betaDrag.y+p.y-betaDrag.p.y).toFixed(3);betaRender();});
-  for(const name of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(name,()=>betaDrag=null);
-  betaRefresh();
+  el('betaClean').addEventListener('click',betaDownloadRectangle);
+  const svg=el('betaCanvas');
+  svg.addEventListener('pointerdown',e=>{
+    if(e.target.id!=='betaPlaced'||betaDrag||adminBusy||e.button!==0)return;
+    const rect=betaRectangle(el('betaAngle').valueAsNumber);
+    betaDrag={id:e.pointerId,p:betaPoint(e),x:Number(el('betaX').value),y:Number(el('betaY').value),
+      maxX:betaSheet.l-rect.width,maxY:betaSheet.w-rect.height};
+    svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener('pointermove',e=>{
+    if(betaDrag?.id!==e.pointerId)return;
+    const p=betaPoint(e);
+    el('betaX').value=Math.max(0,Math.min(betaDrag.maxX,(betaDrag.x+p.x-betaDrag.p.x).toFixed(3)));
+    el('betaY').value=Math.max(0,Math.min(betaDrag.maxY,(betaDrag.y+p.y-betaDrag.p.y).toFixed(3)));
+    betaRender();
+  });
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(name,e=>{if(betaDrag?.id===e.pointerId)betaDrag=null;});
+  betaResetSize();betaRefresh();
 }
-function betaPoint(e){const svg=el('betaCanvas'),p=new DOMPoint(e.clientX,e.clientY);const q=p.matrixTransform(svg.getScreenCTM().inverse());return {x:q.x,y:-q.y};}
+function betaOpenStock(id){
+  betaStockId=id;betaResetSize();
+  el('betaDrawing').value='';el('betaExistingDrawing').value='';
+  wsGo('placement');wsRevealSection('placementPage');
+}
+function betaPoint(e){
+  const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(el('betaCanvas').getScreenCTM().inverse());
+  return {x:q.x,y:-q.y};
+}
 function betaSource(){return wsRawMaterials.find(row=>row.id===betaStockId&&row.quantity>0);}
 function betaRefresh(){
   if(!el('placementPage'))return;
-  const savedSelect=el('betaExistingDrawing'),savedId=savedSelect.value;savedSelect.replaceChildren(new Option('Choose an existing DWG, DXF or SVG (optional)',''));for(const file of wsDrawingFiles.filter(f=>/\.(dwg|svg|dxf)$/i.test(f.name)))savedSelect.append(new Option(file.name,file.id));savedSelect.value=savedId;
+  const saved=el('betaExistingDrawing'),savedId=wsCompletionJob?.drawingId||saved.value;
+  saved.replaceChildren(new Option('Enter dimensions manually',''));
+  for(const file of wsDrawingFiles.filter(f=>/\.(dwg|svg|dxf)$/i.test(f.name)))saved.append(new Option(file.name,file.id));
+  saved.value=savedId;
   const select=el('betaStock');select.replaceChildren();
-  for(const row of wsRawMaterials.filter(r=>r.quantity>0)){const opt=wsNode('option',row.material+' · '+row.length+' × '+row.width+' inch · '+row.quantity+' available'+(row.cutouts?.length?' · shaped remnant':''));opt.value=row.id;select.append(opt);}
-  if(Array.from(select.options).some(o=>o.value===betaStockId))select.value=betaStockId;else if(wsCompletionJob)select.selectedIndex=-1;else betaStockId=select.value;
+  for(const row of wsRawMaterials.filter(r=>r.quantity>0)){
+    select.append(new Option(row.material+' · '+row.length+' × '+row.width+' inch · '+row.quantity+' available'+(row.cutouts?.length?' · shaped remnant':''),row.id));
+  }
+  if(betaSource())select.value=betaStockId;
+  else if(wsCompletionJob)select.selectedIndex=-1;
+  else betaStockId=select.value;
   betaRender();
 }
-function betaPlaced(details=false){
-  if(!betaOutline)throw Error('Upload an outline first.');
-  const bounds=betaOutline.flat().reduce((b,p)=>[Math.min(b[0],p[0]),Math.max(b[1],p[0])],[Infinity,-Infinity]);
-  const width=Number(el('betaWidth').value),x=Number(el('betaX').value),y=Number(el('betaY').value),angle=Number(el('betaAngle').value)*Math.PI/180;
-  if(![width,x,y,angle].every(Number.isFinite)||width<=0)throw Error('Enter valid position, rotation, and width.');
-  const scale=width/(bounds[1]-bounds[0]),c=Math.cos(angle),s=Math.sin(angle),p=betaOutline.map(ring=>ring.map(([a,b])=>[(a*c-b*s)*scale,(a*s+b*c)*scale])),minX=Math.min(...p.flat().map(v=>v[0])),minY=Math.min(...p.flat().map(v=>v[1]));const transformed=details?betaOutlineDetails.map(item=>item.points.map(([a,b])=>[(a*c-b*s)*scale,(a*s+b*c)*scale])):p;return transformed.map(ring=>ring.map(v=>[v[0]-minX+x,v[1]-minY+y]));
+function betaBounds(points){
+  let left=Infinity,bottom=Infinity,right=-Infinity,top=-Infinity;
+  for(const [x,y] of points){left=Math.min(left,x);bottom=Math.min(bottom,y);right=Math.max(right,x);top=Math.max(top,y);}
+  return {left,bottom,right,top,width:right-left,height:top-bottom};
+}
+function betaRectangle(angle){
+  const width=el('betaWidth').valueAsNumber,height=el('betaHeight').valueAsNumber;
+  if(!(width>=.001&&height>=.001))throw Error('Enter width and height of at least 0.001 inch.');
+  if(!Number.isFinite(angle))throw Error('Enter an angle.');
+  const radians=(angle%360)*Math.PI/180;
+  // Exact quarter turns allow a flush fit along any sheet edge.
+  const c=angle%90===0?Math.round(Math.cos(radians)):Math.cos(radians);
+  const s=angle%90===0?Math.round(Math.sin(radians)):Math.sin(radians);
+  const points=[[0,0],[width,0],[width,height],[0,height]].map(([x,y])=>[x*c-y*s,x*s+y*c]);
+  return {points,...betaBounds(points)};
+}
+function betaPlaced(){
+  const rect=betaRectangle(el('betaAngle').valueAsNumber),x=el('betaX').valueAsNumber,y=el('betaY').valueAsNumber;
+  if(![x,y].every(Number.isFinite))throw Error('Enter X and Y positions.');
+  return [rect.points.map(([a,b])=>[a-rect.left+x,b-rect.bottom+y])];
+}
+function betaRotate(turn,target=0){
+  const angle=el('betaAngle').valueAsNumber||0,next=turn?((angle+turn)%360+360)%360:target;
+  el('betaAngle').value=next;
+  if(betaSheet&&el('betaPlaced').hasAttribute('d')){
+    const before=betaRectangle(angle),after=betaRectangle(next);
+    // Keep the center steady, shifting only enough to stay on the sheet when possible.
+    for(const [id,key,limit] of [['betaX','width',betaSheet.l],['betaY','height',betaSheet.w]]){
+      const centered=el(id).valueAsNumber+(before[key]-after[key])/2;
+      el(id).value=Math.max(0,Math.min(limit-after[key],Number(centered.toFixed(6))));
+    }
+  }
+  betaRender();
+}
+function betaDrawStock(source){
+  const svg=el('betaCanvas'),path=el('betaSheetPath');
+  betaDrag=null;betaSheet=null;
+  if(!source){path.removeAttribute('d');el('betaSummary').textContent='';return;}
+  const l=Number(source.length),w=Number(source.width),pad=Math.max(l,w)*.04,cuts=source.cutouts||[];
+  svg.setAttribute('viewBox',[-pad,-w-pad,l+2*pad,w+2*pad].join(' '));
+  path.setAttribute('d',betaG().path([[0,0],[l,0],[l,w],[0,w]])+cuts.map(betaG().path).join(''));
+  const remaining=l*w-cuts.reduce((n,p)=>n+betaG().area(p),0);
+  betaSheet={source,l,w,remaining,vertices:cuts.reduce((n,p)=>n+p.length,0),holes:cuts.map(points=>({points,...betaBounds(points)}))};
+  el('betaSummary').textContent=source.material+' · '+l+' × '+w+' inch · '+remaining.toFixed(2)+' square inches remaining';
+}
+// Stock is already validated. During drag compare just the moving rectangle with nearby cutouts.
+// Recording still runs the full canonical validator, including on the server.
+function betaCheckPlacement(ring){
+  const {l,w,holes,vertices,remaining}=betaSheet,g=betaG();
+  g.validate([ring],l,w);
+  if(holes.length>=100||vertices+4>20000)throw Error('This sheet has reached its cutout limit.');
+  const b=betaBounds(ring);
+  for(const hole of holes){
+    if(hole.left>b.right+1e-8||hole.right<b.left-1e-8||hole.top<b.bottom-1e-8||hole.bottom>b.top+1e-8)continue;
+    if(g.inside(ring[0],hole.points)||g.inside(hole.points[0],ring)||g.edgesMeet(ring,hole.points))throw Error('Move the rectangle away from earlier cuts. Edges cannot touch.');
+  }
+  if(g.area(ring)>=remaining-1e-6)throw Error('The cut must leave some material.');
 }
 function betaRender(){
   if(!el('betaCanvas'))return;
-  const svg=el('betaCanvas'),source=betaSource();svg.replaceChildren();el('betaRecord').disabled=true;el('betaClean').disabled=true;
-  if(!source){el('betaStatus').textContent='Add stock in Materials first.';return;}
-  const l=Number(source.length),w=Number(source.width),pad=Math.max(l,w)*.04;svg.setAttribute('viewBox',[-pad,-w-pad,l+2*pad,w+2*pad].join(' '));
-  const shape=(d,fill,id)=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('fill',fill);p.setAttribute('fill-rule','evenodd');p.setAttribute('transform','scale(1,-1)');if(id)p.id=id;svg.append(p);return p;};
-  shape(betaG().path([[0,0],[l,0],[l,w],[0,w]])+(source.cutouts||[]).map(betaG().path).join(''),'var(--beta-stock, #829b91)');
-  const remaining=l*w-(source.cutouts||[]).reduce((n,p)=>n+betaG().area(p),0);el('betaSummary').textContent=source.material+' · '+l+' × '+w+' inch · '+remaining.toFixed(2)+' square inches remaining'+(betaName?' · '+betaName:'');
-  try{if(!betaOutline){el('betaStatus').textContent='Choose a drawing to place on this sheet.';return;}const placed=betaPlaced(),node=shape(placed.map(betaG().path).join(''),'#398bff88','betaPlaced');node.setAttribute('stroke','#398bff');node.setAttribute('stroke-width',Math.max(l,w)*.003);if(betaOutlineDetails.length){const paths=betaPlaced(true).map((ring,i)=>'M'+ring.map(p=>p.join(',')).join('L')+(betaOutlineDetails[i].closed?'Z':''));const detail=shape(paths.join(''),'none','betaDetails');detail.setAttribute('stroke','#a7d3ff');detail.setAttribute('stroke-width',Math.max(l,w)*.0015);detail.style.pointerEvents='none';}betaG().validate([...(source.cutouts||[]),...placed],l,w);for(let i=0;i<placed.length;i++)if(betaAutoClosed[i]){const edge=shape('M'+placed[i].at(-1).join(',')+'L'+placed[i][0].join(','),'none');edge.setAttribute('stroke','#ff9f35');edge.setAttribute('stroke-width',Math.max(l,w)*.006);edge.style.pointerEvents='none';}
-    el('betaStatus').textContent=placed.length+' grouped outline(s) · '+betaAutoClosed.filter(Boolean).length+' automatically closed · Fits available material · cut area '+placed.reduce((n,p)=>n+betaG().area(p),0).toFixed(2)+' square inches.'+(betaOutlineDetails.length?' Outer footprint selected; internal edges shown for reference.':'')+(betaOutline.ignoredConstruction?' Construction guides ignored.':'')+(betaCurved?' Curved edges approximated (up to 2° per segment).':'');el('betaRecord').disabled=adminBusy;el('betaClean').disabled=adminBusy;}
-  catch(error){el('betaStatus').textContent=error.message;el('betaPlaced')?.setAttribute('fill','#ff555588');}
+  const source=betaSource(),node=el('betaPlaced'),status=el('betaStatus');
+  if(source!==betaSheet?.source||!source)betaDrawStock(source);
+  el('betaRecord').disabled=el('betaClean').disabled=true;
+  const angle=el('betaAngle').valueAsNumber||0;
+  el('betaSlider').value=angle===360?360:(angle%360+360)%360;
+  status.classList.remove('fits','waiting');
+  let ring;
+  try{
+    if(!source)throw Error('Choose an available sheet in Materials.');
+    if(betaLoading)throw Error('Reading drawing size…');
+    ring=betaPlaced()[0];node.setAttribute('d',betaG().path(ring));
+    betaCheckPlacement(ring);
+    node.classList.remove('invalid');status.classList.add('fits');
+    status.textContent='Fits available material · cut area '+betaG().area(ring).toFixed(2)+' square inches.';
+    el('betaRecord').disabled=el('betaClean').disabled=adminBusy;
+  }catch(error){
+    if(!ring)node.removeAttribute('d');
+    if(betaLoading||(!el('betaWidth').value&&!el('betaHeight').value))status.classList.add('waiting');
+    node.classList.add('invalid');status.textContent=error.message;
+  }
 }
-let betaLoadRevision=0;
+function betaResetSize(){
+  ++betaLoadRevision;betaCancelDwg();betaDimensions=null;betaLoading=false;betaDrag=null;
+  for(const id of ['betaWidth','betaHeight']){el(id).value='';el(id).disabled=false;}
+  for(const id of ['betaX','betaY','betaAngle'])el(id).value=0;
+  el('betaUnitsLabel').hidden=true;
+  el('betaSizeNote').textContent='Enter equal sides for a square. You can also fill both dimensions from a drawing.';
+}
+function betaApplyDimensions(){
+  if(!betaDimensions)return;
+  const {name,width,height,fromJob,guides}=betaDimensions,factor=fromJob?1:Number(el('betaUnits').value);
+  el('betaWidth').value=Number((width*factor).toPrecision(12));
+  el('betaHeight').value=Number((height*factor).toPrecision(12));
+  el('betaUnitsLabel').hidden=fromJob;
+  el('betaSizeNote').textContent=name+' · '+(fromJob?'Using the saved job size.':'Using the drawing bounds.')+(guides?' Construction guides ignored.':'')+' Check both dimensions before recording.';
+  betaRender();
+}
 async function betaLoad(){
-  const revision=++betaLoadRevision;betaCancelDwg();betaOutline=null;betaName='';el('betaRecord').disabled=true;let file=el('betaDrawing').files[0];const savedId=el('betaExistingDrawing').value;if(!file&&!savedId){betaRender();return;}
-  try{if(savedId){const saved=await rpc('getCutDrawing',savedId);file=new File([wsDrawingBytes(saved.data)],saved.name);if(revision!==betaLoadRevision||!el('placementPage'))return;}if(file.size>5242880)throw Error('Outline must be up to 5 MB.');const extension=file.name.split('.').pop().toLowerCase();if(extension==='dwg')el('betaStatus').textContent='Reading DWG outline on this device…';const content=extension==='dwg'?await betaDwgToDxf(file):await file.text();if(revision!==betaLoadRevision||!el('placementPage'))return;const outline=betaParse(content,extension==='dwg'?'dxf':extension),factor=Number(el('betaUnits').value);if(!el('placementPage'))return;betaAutoClosed=outline.autoClosed||[];betaCurved=!!outline.curved;betaOutlineDetails=(outline.details||[]).map(item=>({...item,points:item.points.map(p=>[p[0]*factor,p[1]*factor*(file.name.toLowerCase().endsWith('.svg')?-1:1)])}));betaOutline=outline.map(ring=>ring.map(p=>[p[0]*factor,p[1]*factor*(file.name.toLowerCase().endsWith('.svg')?-1:1)]));betaOutline.ignoredConstruction=outline.ignoredConstruction;betaName=file.name;el('betaWidth').value=String(Math.max(...betaOutline.flat().map(p=>p[0]))-Math.min(...betaOutline.flat().map(p=>p[0])));el('betaX').value='0';el('betaY').value='0';el('betaAngle').value='0';betaRender();}
-  catch(error){if(revision===betaLoadRevision&&el('betaStatus')){betaRender();el('betaStatus').textContent=error.message;}}
+  betaResetSize();
+  const revision=betaLoadRevision,savedId=el('betaExistingDrawing').value;
+  let file=el('betaDrawing').files[0];
+  if(!file&&!savedId){betaRender();return;}
+  const saved=wsDrawingFiles.find(f=>f.id===savedId);
+  const jobs=savedId?wsCuts.filter(item=>item.drawingIds?.includes(savedId)&&(!wsCompletionJob||item.id===wsCompletionJob.id)):[];
+  const job=jobs.length===1?jobs[0]:null;
+  el('betaUnits').value=job?.drawingUnits==='mm'?String(1/25.4):'1';
+  // Only reuse a size that unambiguously belongs to this attachment.
+  if(saved&&job?.sizingDrawingName===saved.name&&Number(job.length)>0&&Number(job.width)>0&&
+    wsDrawingFiles.filter(f=>job.drawingIds.includes(f.id)&&f.name===saved.name).length===1){
+    betaDimensions={name:saved.name,width:Number(job.length),height:Number(job.width),fromJob:true};
+    betaApplyDimensions();return;
+  }
+  betaLoading=true;el('betaWidth').disabled=el('betaHeight').disabled=true;betaRender();
+  let errorText='';
+  try{
+    if(savedId){
+      const attachment=await rpc('getCutDrawing',savedId);
+      if(revision!==betaLoadRevision)return;
+      file=new File([wsDrawingBytes(attachment.data)],attachment.name);
+    }
+    if(file.size>5242880)throw Error('Select a drawing up to 5 MB.');
+    const ext=file.name.split('.').pop().toLowerCase();
+    const content=ext==='dwg'?await betaDwgToDxf(file):await file.text();
+    if(revision!==betaLoadRevision)return;
+    const rings=betaParse(content,ext==='dwg'?'dxf':ext);
+    betaDimensions={name:file.name,...betaBounds(rings.flat()),guides:rings.ignoredConstruction};
+  }catch(error){errorText=message(error);}
+  if(revision!==betaLoadRevision)return;
+  betaLoading=false;el('betaWidth').disabled=el('betaHeight').disabled=false;
+  if(errorText){betaRender();el('betaStatus').classList.remove('waiting');el('betaSizeNote').textContent='Enter both dimensions manually or try another drawing.';el('betaStatus').textContent=errorText;}
+  else betaApplyDimensions();
+}
+function betaDownloadRectangle(){
+  const ring=betaPlaced()[0],pairs=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','1','0','ENDSEC','0','SECTION','2','ENTITIES','0','LWPOLYLINE','100','AcDbEntity','8','0','100','AcDbPolyline','90','4','70','1'];
+  for(const [x,y] of ring)pairs.push('10',String(x),'20',String(y));
+  pairs.push('0','ENDSEC','0','EOF');
+  saveDownload(pairs.join('\n')+'\n','application/dxf','rectangle.dxf');
 }
 async function betaRecord(){
-  if(adminBusy)return;
+  if(adminBusy||betaLoading)return;
   const source=betaSource();if(!source)return;
-  try{const placed=betaPlaced();betaG().validate([...(source.cutouts||[]),...placed],Number(source.length),Number(source.width));if(!window.confirm('Record '+placed.length+' grouped outline(s) on ONE sheet? '+(betaAutoClosed.some(Boolean)?'Open outlines were automatically closed with straight edges. Verify the orange edges. ':'')+'One sheet will be replaced by a shaped remnant.'))return;setBusy(true);el('betaRecord').disabled=true;const completing=wsCompletionJob;const id=completing?await rpc('reportCompletedShapeCut',{id:completing.id,version:completing.version},completing.stockOriginal,placed,completing.drawingId,{}):await rpc('reportShapeCut',{id:source.id,version:source.version},placed,{});betaStockId=id;betaOutline=null;if(completing)wsClearCutCompletion();await refreshWorkspaceData();betaRefresh();el('betaStatus').textContent=completing?'Cut recorded and job marked done. An admin can undo reports in Settings.':'Cut recorded. Select another outline to continue, or undo it in Settings.';}
-  catch(error){el('betaStatus').textContent=message(error);}finally{setBusy(false);}
+  try{
+    const placed=betaPlaced(),completing=wsCompletionJob;
+    betaG().validate([...(source.cutouts||[]),...placed],Number(source.length),Number(source.width));
+    if(!window.confirm('Remove the entire '+el('betaWidth').value+' × '+el('betaHeight').value+' inch rectangle from one sheet of '+source.material+' and save the remnant'+(completing?' and mark this job done':'')+'?'))return;
+    setBusy(true);el('betaRecord').disabled=true;
+    const id=completing?await rpc('reportCompletedShapeCut',{id:completing.id,version:completing.version},completing.stockOriginal,placed,completing.drawingId,{}):await rpc('reportShapeCut',{id:source.id,version:source.version},placed,{details:'Recorded a rectangular stock cut.'});
+    betaStockId=id;
+    if(completing)wsClearCutCompletion();
+    betaResetSize();el('betaDrawing').value='';el('betaExistingDrawing').value='';
+    await refreshWorkspaceData();betaRefresh();
+    el('betaStatus').className='status fits';el('betaStatus').textContent=completing?'Cut recorded and job marked done. An admin can undo reports in Settings.':'Cut recorded. Enter another size to continue, or undo it in Settings.';
+  }catch(error){el('betaStatus').className='status';el('betaStatus').textContent=message(error);el('betaRecord').disabled=!el('betaPlaced').hasAttribute('d');}
+  finally{setBusy(false);}
 }

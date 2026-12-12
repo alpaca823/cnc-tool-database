@@ -10,6 +10,8 @@ Read the repository’s [main README](../README.md) for Codex/Claude Code instru
 
 The active workflows are `.github/workflows/pages.yml` and `.github/workflows/deploy-database.yml` at the repository root. Copies in this folder’s `workflows/` are reference templates; do not overwrite the active Pages workflow with an older template. The build also refreshes the root HTML files used by Pages.
 
+Publish the generated `dwg-runtime.json`, `drawing-example.png` and `offline.html` from `cnc-pages/public/` alongside `index.html`. They load on demand for DWG conversion, the drawing example and portable exports. The website verifies the decoder and template against the build’s SHA-256 hashes. Offline exports contain their own decoder and example image.
+
 Push reviewed frontend changes to `main` to publish. If shared backend code changed, also run **Actions → Deploy shared database API**. Its repository secrets are `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF`. Supabase supplies the Edge Function’s server credentials. The existing API uses custom admin authentication with platform JWT verification disabled; preserve that design when deploying.
 
 Root `config.js` contains the public Project URL/key and is copied into the shared build. `CNC_ALLOWED_ORIGINS` is the Edge Function secret for allowed browser origins (comma-separated, without a repository path). Update it when moving to a team GitHub Pages address. A GitHub transfer does not transfer the Supabase project or its management access.
@@ -47,7 +49,9 @@ Job Queue stages are In queue, In process and Done. Anyone can start/requeue job
 
 Mobile layout: Settings offers Comfortable (larger mobile touch targets) and Classic (the prior mobile spacing). Remember the choice per browser, independently of theme. Keep both layouts functional and preserve all job features in Classic.
 
-Repeated drawing cuts on a single shaped remnant update its existing record and footprint. Hide exhausted cut-source entries proven by unchanged cut history from Materials/Inventory/alerts; retain their records in backups for undo. Never hide unrelated out-of-stock entries or delete shop history. Multiple identical sheets still split a newly cut remnant from uncut stock.
+Choose **Place rectangle** in Materials or Inventory. Enter width and height in inches, or use a drawing to fill them in. Equal sides make a square. For a job’s sizing drawing, the starting size is the job’s rounded whole-inch size. Other CAD files use their measured bounds. Verify both dimensions, drag to position, and use the 90° buttons, slider or angle field. Recording removes the entire rectangle, including any holes or gaps in the drawing. Original attachments and older cutouts keep their shapes.
+
+A cut on a single shaped remnant updates that record. Cutting one of several sheets creates a separate remnant and leaves the other sheets intact.
 
 Queued jobs ask whether to start on download. Download and start logs the status change for admin undo. Download only updates the private counter. Previews/background reads and failures do not start jobs; Done jobs remain Done. Shared count/status changes must use the private atomic download-start RPC; repeated downloads count without changing inventory revision. Offline downloads start local jobs without analytics. Always show all three stage counters in Job Queue and Dashboard on both mobile layouts, including empty stages.
 

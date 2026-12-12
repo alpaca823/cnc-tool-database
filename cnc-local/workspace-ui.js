@@ -11,7 +11,7 @@
   let wsTheme = 'dark', wsFeedSignature = '';
   let wsRawOriginal = null, wsRawEditorOpen = false, wsSelectedMaterialName = '';
   const wsPages = {
-    placement:['Drawing placement','Position a drawing on stock and record the remaining shape.'],
+    placement:['Place rectangle','Size and position a square or rectangle on one sheet.'],
     dashboard:['Dashboard','Your tool library and stock levels at a glance.'],
     feeds:['Feeds & Speeds','Find the saved cutting settings for your mill and material.'],
     mills:['Mills','Manage your cutting tools, specifications, and saved cutting data.'],
@@ -220,7 +220,7 @@
       row.append(name,wsNode('td',item.length+' × '+item.width+(item.cutouts?.length?' · shaped remnant (bounds)':'')),wsNode('td',item.thickness||'Not specified'),wsNode('td',String(item.quantity)));
       const status=wsNode('td');status.append(wsMaterialStockBadge(item));if(item.reorderLevel!==undefined)status.append(wsNode('p','Alert at: '+item.reorderLevel,'hint'));row.append(status);
       const actions=wsNode('td');if(item.quantity>0)actions.append(wsButton(item.cutouts?.length?'Use whole piece':'Record cut',()=>wsOpenSheetCut(item)));
-      if(item.quantity>0)actions.append(wsButton('Place drawing',()=>{betaStockId=item.id;wsGo('placement');wsRevealSection('placementPage');}));
+      if(item.quantity>0)actions.append(wsButton('Place rectangle',()=>betaOpenStock(item.id)));
       actions.append(wsButton('View material',()=>{wsSelectedMaterialName=item.material;wsGo('materials');}));
       if(token)actions.append(wsButton('Edit stock',()=>wsOpenRawMaterial(item)));row.append(actions);el('inventoryMaterialBody').append(row);
     });
@@ -388,7 +388,7 @@
       row.append(material,wsNode('td',item.length + ' × ' + item.width+(item.cutouts?.length?' · shaped remnant (bounds)':'')),wsNode('td',item.thickness || 'Not specified'),quantity,wsNode('td',item.location || '—'),noteCell);
       const actions = wsNode('td');
       if(item.quantity>0)actions.append(wsButton(item.cutouts?.length?'Use whole piece':'Record cut',()=>wsOpenSheetCut(item)));
-      if(item.quantity>0)actions.append(wsButton('Place drawing',()=>{betaStockId=item.id;wsGo('placement');wsRevealSection('placementPage');}));
+      if(item.quantity>0)actions.append(wsButton('Place rectangle',()=>betaOpenStock(item.id)));
       if (token) {
         const group = wsNode('div',null,'actions'); group.append(wsButton('Edit',() => wsOpenRawMaterial(item)),wsButton('Delete',() => wsDeleteRawMaterial(item),'danger small')); actions.append(group);
       }

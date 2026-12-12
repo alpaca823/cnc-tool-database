@@ -10,6 +10,7 @@ const{fixture}=require('./shared-fixture.cjs');
 
 
 
+  if(mode==='shared')await require('./static-assets.cjs')(context);
   await page.goto('http://localhost:31484/');await page.waitForFunction(()=>!document.getElementById('loginFields').disabled);await page.locator('.nav-button[data-page=materials]').click();assert.equal(await page.locator('.stock-shape-preview').count(),0);
   await page.locator('#toggleView').click();await page.locator('#password').fill('Feds201');await page.locator('#loginForm button').click();await page.locator('#workspace').waitFor({state:'visible'});
   const ids=await page.evaluate(async()=>{await rpc('adminSaveMaterial',token,{name:'Preview stock'},null);await rpc('adminSaveRawMaterial',token,{material:'Preview stock',length:24,width:12,quantity:2},null);const source=(await rpc('getRawMaterials'))[0];const remnant=await rpc('adminRecordShapeCut',token,source,[[2,2],[6,2],[6,5],[2,5]]);await refreshWorkspaceData();return {source:source.id,remnant};});

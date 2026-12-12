@@ -59,7 +59,7 @@ Read this file before editing. Follow the user’s latest instructions.
 
 Mobile layout: Settings offers Comfortable (larger mobile touch targets) and Classic (the prior mobile spacing). Remember the choice per browser, independently of theme. Keep both layouts functional and preserve all job features in Classic.
 
-Repeated drawing cuts on a single shaped remnant update its existing record and footprint. Hide exhausted cut-source entries proven by unchanged cut history from Materials/Inventory/alerts; retain their records in backups for undo. Never hide unrelated out-of-stock entries or delete shop history. Multiple identical sheets still split a newly cut remnant from uncut stock.
+Repeated rectangle cuts on a single shaped remnant update its existing record and footprint. Hide exhausted cut-source entries proven by unchanged cut history from Materials/Inventory/alerts; retain their records in backups for undo. Never hide unrelated out-of-stock entries or delete shop history. Multiple identical sheets still split a newly cut remnant from uncut stock.
 
 Ask before starting a queued job from its Download button. Download and start moves it to In process with logged admin undo. Download only records its private count without changing status. Previews/background reads and failures do not start jobs; Done jobs remain Done. Shared count/status changes must use the private atomic download-start RPC; repeated downloads count without changing inventory revision. Offline downloads start local jobs without analytics. Always show all three stage counters in Job Queue and Dashboard on both mobile layouts, including empty stages.
 
@@ -72,3 +72,7 @@ Use the shared section reveal helper for forms opened by buttons and respect red
 Keep Material (A–Z) sorting within status groups and leave the stored cutting order unchanged. Bulk start checks all selected job versions before an atomic save and logs each transition for admin undo.
 
 Keep shared state patches service-only, generated from validated state, and applied atomically against the exact inventory revision. Preview and sizing reads may fetch a single file only if attached to a current job.
+
+For new stock placements, save one four-corner rectangle. Keep manual inch dimensions, quarter turns, slider and exact rotation available. Preserve existing irregular cutouts and original attachments. Reuse the saved job size only for the matching sizing drawing. Validate the complete sheet again before committing.
+
+Keep the shared start page small. Publish all generated on-demand assets alongside the website, retain integrity checks, and test standalone offline exports without a network.

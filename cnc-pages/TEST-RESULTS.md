@@ -1,3 +1,11 @@
+# v1.17.9 validation
+
+The full suite passed 47 of 48 commands. The cut-order export check timed out during the run and passed on an isolated rerun using the finished build. All 48 checks passed across the two runs, including 41 shared backend cases.
+
+Both editions passed manual square and rectangular stock placement, rotation, dragging, CAD sizing, legacy remnant preservation, job completion, undo and offline export checks. A touch gesture initially switched to page scrolling before the drag finished. Applying the touch rule to the SVG canvas fixed the issue. The shared build rejected a changed decoder and retried successfully. Previewing a saved job size required no drawing request. No real shop changes or tracked downloads were used.
+
+The initial HTML shrank from 10,214,028 to 298,542 bytes. In local Chromium with gzip, simulated 10 Mbps downloads and 60 ms latency, median DOMContentLoaded fell from 6.760 s to 0.876 s over three loads per build, excluding the shared API. With eight older cutouts and a 600-point input, five trials of 40 synchronous placement updates took a median 308 ms with v1.17.8 and 4.8 ms with the new rectangle. These measurements exclude painting and database time.
+
 # v1.17.8 validation
 
 Broad verification passed 47/47 commands, including 41 backend cases, including small save transport, conflict checks, undo and attached-drawing access. A small note write with a 4 MiB drawing in the fixture sent 303 bytes versus 5,594,182 bytes of full saved JSON. Service-role database probes verified insert/replacement, removal, stale rejection, invalid patch rollback and attached-only drawing reads. Both browser roles lack direct execute access. In a live read-only sample of three requests each, the same attached file read took a median 0.415 s with API v38 versus 1.527 s with API v37. No production records or download counts were changed by tests. The database still rewrites the JSON record internally.

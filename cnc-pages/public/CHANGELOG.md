@@ -2,6 +2,12 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.9
+
+- Place one editable rectangle or square on stock. Enter dimensions or use drawing bounds, drag to position and rotate with a slider, 90° buttons or an exact angle. Existing cutouts keep their shapes.
+- Job placement reuses the saved size for the matching drawing. Dragging updates only the moving rectangle. Changing drawing units reuses the measured dimensions.
+- The website loads DWG tools, the drawing example and the offline export template on demand. Offline HTML stays self-contained.
+
 ## 1.17.8
 
 - Shared saves send a revision-checked patch with only changed sections and array rows. Postgres applies the patch atomically.

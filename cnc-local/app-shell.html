@@ -128,7 +128,7 @@
 </script><script>
   const el = id => document.getElementById(id);
   // Capture the untouched page so portable copies open in the normal user view.
-  const portableTemplate = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  const portableTemplate = window.cncLocal?.offlineTemplate ? null : '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
   function localDatabase() {
     const database = window.cncLocal;
     if (!database || typeof database.call !== 'function') {
@@ -639,9 +639,10 @@
     if (!token || adminBusy) return;
     const active = token; setBusy(true); el('adminStatus').textContent = 'Creating updated HTML…';
     try {
-      const data = await rpc('adminPortableData', active);
+      const [data,template] = await Promise.all([
+        rpc('adminPortableData', active), localDatabase().offlineTemplate?.() ?? portableTemplate
+      ]);
       if (token !== active) return;
-      const template = typeof localDatabase().offlineTemplate === 'function' ? localDatabase().offlineTemplate() : portableTemplate;
       const copy = new DOMParser().parseFromString(template, 'text/html');
       // Escape HTML-sensitive characters so notes stay data inside the JSON script.
       copy.getElementById('cncEmbeddedData').textContent = JSON.stringify(data).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');

@@ -18,6 +18,16 @@
   if(!result?.ok){if(name!=='downloadCutDrawing'&&result?.retryable===true&&attempt<2){await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));return invoke(name,args,attempt+1);}throw new Error(result?.error||'The inventory service could not complete this request.');}
   return result.value;
  }
+ const hashes={/* SHARED_ASSET_HASHES */};
+ let decoder;
+ async function asset(name){
+   const hash=hashes[name];
+   try{
+     const response=await fetch(name+'?v='+encodeURIComponent(hash.slice(0,16)),{integrity:'sha256-'+hash});
+     if(response.ok)return response;
+   }catch(_){}
+   throw Error('Could not load '+name+'. Check your connection and refresh the website.');
+ }
  function enqueue(name,args){const next=queue.then(()=>invoke(name,args));queue=next.catch(()=>{});return next;}
  window.cncLocal=Object.freeze({
   kind:'shared',ready,
@@ -57,6 +67,10 @@
    pending=entry;
    return entry.promise;
   },
-  offlineTemplate(){return JSON.parse(document.getElementById('cncOfflineTemplate').textContent);}
+  offlineTemplate(){return asset('offline.html').then(response=>response.text());},
+  dwgRuntime(){
+    if(!decoder)decoder=asset('dwg-runtime.json').then(response=>response.json()).catch(error=>{decoder=null;throw error;});
+    return decoder;
+  }
  });
 })();

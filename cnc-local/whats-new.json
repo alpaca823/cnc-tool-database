@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.17.9",
+    "notes": [
+      "Place a square or rectangle on stock using your own measurements or the drawing size.",
+      "Rotate with 90° buttons, a slider or an exact angle.",
+      "The website loads drawing tools and offline exports only when needed."
+    ]
+  },
+  {
     "version": "1.17.8",
     "notes": [
       "Shared saves send only the changed parts of the database.",

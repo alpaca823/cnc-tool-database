@@ -115,7 +115,7 @@ const databaseKeys=['settings','materials','mills','rawMaterials'];
   }
   async function assertReadOnly(page){
     for(const id of ['manageMaterials','materialManagement','addRawMaterial','rawMaterialEditor'])assert.equal(await page.locator('#'+id).isVisible(),false,'Operators cannot see '+id);
-    assert.equal(await page.locator('#rawMaterialListBody button').filter({hasNotText:/Record cut|Place drawing|Preview/}).count(),0,'Operators can record cuts, place drawings and preview stock');
+    assert.equal(await page.locator('#rawMaterialListBody button').filter({hasNotText:/Record cut|Place rectangle|Preview/}).count(),0,'Operators can record cuts, place rectangles and preview stock');
     assert.equal(await page.locator('#publicMaterialList button.material-choice').count(),3,'Operators retain the material selector');
   }
   async function assertNavigation(page){

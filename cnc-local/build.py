@@ -10,7 +10,7 @@ from html import escape
 ROOT = Path(__file__).resolve().parent
 
 
-def render_shell(backend: str) -> str:
+def render_shell(backend: str, *, shared_assets=None) -> str:
     shell = (ROOT / 'app-shell.html').read_text(encoding='utf-8')
     version = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
     if shell.count('/* LOCAL_CORE */') != 1:
@@ -24,9 +24,17 @@ def render_shell(backend: str) -> str:
         raise ValueError('Unexpected DWG decoder binary.')
     glue = (vendor / 'libredwg-web.js').read_text().replace('import.meta.url', "'cnc-dwg-worker'").replace('export default createModule;', '')
     worker = glue + '\n' + (ROOT / 'dwg-worker.js').read_text()
-    runtime = 'window.cncDwgRuntime=' + json.dumps({'code':worker,'wasmGzip':base64.b64encode(wasm).decode()}).replace('<','\\u003c') + ';'
-    built = built.replace('/* DWG_RUNTIME */',runtime)
-    built=built.replace('__DRAWING_EXAMPLE__','data:image/png;base64,'+base64.b64encode((ROOT/'drawing-example.png').read_bytes()).decode())
+    payload = json.dumps({'code':worker,'wasmGzip':base64.b64encode(wasm).decode()}).replace('<','\\u003c')
+    example = (ROOT/'drawing-example.png').read_bytes()
+    if shared_assets is None:
+        runtime = 'window.cncDwgRuntime=' + payload + ';'
+        image = 'src="data:image/png;base64,' + base64.b64encode(example).decode() + '"'
+    else:
+        shared_assets['dwg-runtime.json'] = payload.encode()
+        shared_assets['drawing-example.png'] = example
+        runtime = ''
+        image = 'data-src="drawing-example.png?v=' + hashlib.sha256(example).hexdigest()[:16] + '"'
+    built = built.replace('/* DWG_RUNTIME */',runtime).replace('src="__DRAWING_EXAMPLE__"',image)
     highlights = json.loads((ROOT / 'whats-new.json').read_text(encoding='utf-8'))
     if not isinstance(highlights,list) or not highlights or highlights[0].get('version') != version:
         raise ValueError('Add short What’s new highlights for VERSION ' + version)

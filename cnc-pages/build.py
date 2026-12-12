@@ -1,6 +1,6 @@
 """Build the GitHub Pages edition and its shared database engine."""
 from pathlib import Path
-import importlib.util,json,shutil
+import base64,hashlib,importlib.util,json,shutil
 ROOT=Path(__file__).resolve().parent.parent
 
 def load(name,path):
@@ -9,7 +9,8 @@ def load(name,path):
 def build_pages():
  local=load('cnc_pages_local',ROOT/'cnc-local/build.py')
  offline=(ROOT/'cnc-local/CNC-Tool-Database.html').read_text()
- html=local.render_shell((ROOT/'cnc-pages/pages-adapter.js').read_text())
+ assets={'offline.html':offline.encode()}
+ html=local.render_shell((ROOT/'cnc-pages/pages-adapter.js').read_text(),shared_assets=assets)
  replacements={
  '<meta name="viewport"':'<base target="_top"><meta name="viewport"',
  '<span class="offline-pill">Offline</span>':'<span class="offline-pill">Shared inventory</span>',
@@ -23,14 +24,15 @@ def build_pages():
  for old,new in replacements.items():
   if html.count(old)!=1:raise ValueError('Shared UI copy changed: '+old[:70])
   html=html.replace(old,new,1)
- payload=json.dumps(offline).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
- html=html.replace('<script id="cncEmbeddedData"','<script id="cncOfflineTemplate" type="application/json">'+payload+'</script><script id="cncEmbeddedData"',1)
- html=html.replace('/* GitHub Pages transport.', '/* GitHub Pages transport.',1)
+ # Pin code-bearing assets to this release, including when Pages caches overlap.
+ hashes={name:base64.b64encode(hashlib.sha256(data).digest()).decode() for name,data in assets.items() if not name.endswith('.png')}
+ html=html.replace('{/* SHARED_ASSET_HASHES */}',json.dumps(hashes))
  html=html.replace('<script>\n/* GitHub Pages transport.', '<script src="config.js"></script><script>\n/* GitHub Pages transport.',1)
  public=ROOT/'cnc-pages/public';public.mkdir(exist_ok=True)
  shutil.copytree(ROOT/'cnc-local/vendor',public/'vendor',dirs_exist_ok=True)
  shutil.copyfile(ROOT/'cnc-local/dwg-worker.js',public/'vendor/libredwg/dwg-worker.js')
  shutil.copyfile(ROOT/'cnc-local/THIRD-PARTY-NOTICES.md',public/'THIRD-PARTY-NOTICES.md')
+ for name,data in assets.items():(public/name).write_bytes(data)
  (public/'index.html').write_text(html)
  (public/'.nojekyll').write_text('')
  preview=offline.replace('<span class="offline-pill">Offline</span>','<span class="offline-pill">Prototype preview</span>')

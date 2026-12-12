@@ -4,21 +4,35 @@ function jobRefreshSizing(){
  select.replaceChildren();if(!files.length)select.append(new Option('No CAD drawing selected',''));for(const f of files)select.append(new Option(f.name,f.key));if(files.some(f=>f.key===selected))select.value=selected;else if(wsJobSizingName&&files.some(f=>f.name===wsJobSizingName))select.value=files.find(f=>f.name===wsJobSizingName).key;
  select.required=files.length>0;jobSizePromise=jobCalculateSize();
 }
+let jobSizeGuides=false;
+function jobShowSize(){
+ if(!jobSize)return;
+ const {length,width}=jobSize,factor=el('jobDrawingUnits').value==='mm'?1/25.4:1;
+ const L=Math.ceil(Number((length*factor).toPrecision(12))),W=Math.ceil(Number((width*factor).toPrecision(12)));
+ el('cutLength').value=String(L);el('cutWidth').value=String(W);
+ el('jobDrawingSize').textContent='Required size: '+L+' × '+W+' inch (rounded up from '+(length*factor).toFixed(4)+' × '+(width*factor).toFixed(4)+' inch).'+(jobSizeGuides?' Construction guides ignored.':'');
+}
 async function jobCalculateSize(){
  const revision=++jobSizeRevision;jobSize=null;jobSizeError='';const key=el('jobSizingDrawing').value;
  if(!key){el('jobDrawingSize').textContent=el('cutLength').value&&el('cutWidth').value?'Existing size: '+el('cutLength').value+' × '+el('cutWidth').value+' inch. Attach CAD to recalculate.':'Attach DWG/DXF/SVG to calculate length and width.';return;}
  el('jobDrawingSize').textContent='Reading CAD dimensions…';
  try{
-  let file=key.startsWith('id:')?await rpc('getCutDrawing',key.slice(3)):wsNewDrawingFiles[Number(key.slice(4))];if(!file)throw Error('Select an attached drawing.');
+  let file=key.startsWith('id:')?await rpc('getCutDrawing',key.slice(3)):wsNewDrawingFiles[Number(key.slice(4))];if(revision!==jobSizeRevision)return;if(!file)throw Error('Select an attached drawing.');
   const bytes=wsDrawingBytes(file.data),ext=file.name.split('.').pop().toLowerCase(),text=ext==='dwg'?await betaDwgToDxf(new File([bytes],file.name)):new TextDecoder().decode(bytes),rings=betaParse(text,ext==='dwg'?'dxf':ext),points=rings.flat();
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),length=Math.max(...xs)-Math.min(...xs),width=Math.max(...ys)-Math.min(...ys);if(!Number.isFinite(length)||!Number.isFinite(width)||length<=0||width<=0)throw Error('The drawing needs a nonzero length and width.');
-  if(revision!==jobSizeRevision)return;jobSize={length,width,reference:key};const factor=el('jobDrawingUnits').value==='mm'?1/25.4:1,L=Math.ceil(Number((length*factor).toPrecision(12))),W=Math.ceil(Number((width*factor).toPrecision(12)));el('cutLength').value=String(L);el('cutWidth').value=String(W);el('jobDrawingSize').textContent='Required size: '+L+' × '+W+' inch (rounded up from '+(length*factor).toFixed(4)+' × '+(width*factor).toFixed(4)+' inch).'+(rings.ignoredConstruction?' Construction guides ignored.':'');
+  if(revision!==jobSizeRevision)return;
+  jobSize={length,width,reference:key};jobSizeGuides=!!rings.ignoredConstruction;jobShowSize();
  }catch(error){if(revision!==jobSizeRevision)return;jobSizeError=error.message;el('jobDrawingSize').textContent='Cannot size this drawing: '+error.message;}
 }
 async function jobEnsureSize(){await jobSizePromise;if(jobSizeError)throw Error(jobSizeError);}
-el('jobSizingDrawing').addEventListener('change',()=>{jobSizePromise=jobCalculateSize();});el('jobDrawingUnits').addEventListener('change',()=>{jobSizePromise=jobCalculateSize();});
+el('jobSizingDrawing').addEventListener('change',()=>{jobSizePromise=jobCalculateSize();});el('jobDrawingUnits').addEventListener('change',jobShowSize);
 
-el('viewDrawingExample').addEventListener('click',()=>el('drawingExampleDialog').showModal());el('closeDrawingExample').addEventListener('click',()=>el('drawingExampleDialog').close());
+el('viewDrawingExample').addEventListener('click',()=>{
+ const dialog=el('drawingExampleDialog'),image=dialog.querySelector('img');
+ if(image.dataset.src&&!image.naturalWidth)image.src=image.dataset.src;
+ dialog.showModal();
+});
+el('closeDrawingExample').addEventListener('click',()=>el('drawingExampleDialog').close());
 
 let jobPartImage='';
 function jobShowPartImage(){const image=el('jobPartImagePreview');image.hidden=!jobPartImage;el('removeJobPartImage').hidden=!jobPartImage;if(jobPartImage)image.src=jobPartImage;else image.removeAttribute('src');}
