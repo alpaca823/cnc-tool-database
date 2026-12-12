@@ -1,5 +1,9 @@
 [
   {
+    "version": "1.17.12",
+    "notes": ["Keep the Materials title visible when switching from a scrolled Job Queue."]
+  },
+  {
     "version": "1.17.11",
     "notes": ["Feeds & Speeds results open faster using the shared data already loaded on the page."]
   },

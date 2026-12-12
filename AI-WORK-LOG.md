@@ -177,3 +177,11 @@ Copy this format for a new task:
 - Deployment: API v39 active. Pages run 48929982759 succeeded. The live HTML, offline template, preview and drawing assets matched the build.
 - Packages: Local, Pages and source ZIPs built and verified.
 - Remaining: None.
+
+## 2026-12-12 — Keep the Materials heading below the sticky header
+- Version: 1.17.12
+- Status: In progress
+- Requested: Fix the hidden desktop Materials heading after scrolling through Done jobs and selecting Lexan. Add a regression test for the sequence.
+- Changed: Reset vertical scroll when entering Materials after rendering it. Keep same-page selection and mobile detail scrolling. Added materials-heading.browser.cjs for the reported desktop sequence.
+- Verification: Reproduced heading occlusion on v1.17.11. Fixed both-edition regression, offline Materials suite and both-edition Job Queue workflow passed. Build, syntax and whitespace checks passed.
+- Deployment: Pending.

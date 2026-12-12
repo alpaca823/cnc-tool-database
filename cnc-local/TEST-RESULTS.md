@@ -1,3 +1,7 @@
+# v1.17.12 validation
+
+The new desktop regression reproduced the hidden Materials title on v1.17.11. On the fixed build, scrolling several screens down in Job Queue → Done, opening Materials, and selecting Lexan left the title fully below the sticky header at both steps. The regression passed in both editions. The Materials master/detail and both-edition Job Queue workflow checks also passed. Test records were isolated, and the release has no backend changes.
+
 # v1.17.11 validation
 
 Broad verification passed all 48 test commands across both editions.

@@ -50,8 +50,8 @@
     if (page === 'raw-materials') page = 'materials';
     if (!wsPages[page]) return;
     if(page!=='placement'&&wsCompletionJob)wsClearCutCompletion();
-    const enteringQueue = wsPage !== page && page === 'cuts';
-    if (wsPage !== page) el('globalSearch').value = '';
+    const changingPage = wsPage !== page;
+    if (changingPage) el('globalSearch').value = '';
     wsPage = page;
     if(page==='settings'&&typeof wsRefreshVisits==='function')wsRefreshVisits(false);
     document.querySelectorAll('.workspace-view').forEach(panel => panel.hidden = panel.dataset.page !== page);
@@ -64,7 +64,7 @@
     el('globalSearch').placeholder = page === 'mills' ? 'Search mill numbers, names, types…' : page === 'inventory' ? 'Search mills, materials, or sizes…' : page === 'materials' ? 'Search materials, sheet sizes, or locations…' : 'Search this workspace…';
     el('sidebar').classList.remove('mobile-open'); el('menuToggle').setAttribute('aria-expanded','false');
     wsRenderActivePage();
-    if (enteringQueue) window.scrollTo({top:0,behavior:'instant'});
+    if (changingPage && (page === 'cuts' || page === 'materials')) window.scrollTo({top:0,behavior:'instant'});
     if (window.cncLocal) refreshWorkspaceData({includeAdmin:page==='settings'||page==='cuts'}).catch(error => {el('adminStatus').textContent = message(error);});
   }
   function wsRequestLogin(after) {

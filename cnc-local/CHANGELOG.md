@@ -2,6 +2,10 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.12
+
+- Open Materials at the top when navigating from another page so the sticky header leaves its title visible.
+
 ## 1.17.11
 
 - Feeds & Speeds results use the shared workspace snapshot. Current settings open without an extra lookup, and expired snapshots check the database revision before displaying a result.
