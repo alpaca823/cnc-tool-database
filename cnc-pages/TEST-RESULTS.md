@@ -1,3 +1,7 @@
+# v1.17.14 validation
+
+Both editions built with icons resized from the original PNG. Chromium decoded the shared 32 px favicon, 180 px touch icon and 192/512 px app icons. Chromium parsed the manifest with no errors and confirmed the launch URL and scope under the site’s GitHub Pages path. The offline HTML decoded its embedded PNG without an external icon request.
+
 # v1.17.13 validation
 
 The direct Aluminium → Lexan switch clipped the title on v1.17.12 in desktop Chromium at a narrow viewport. The expanded regression checks the switch at 880 px and 1440 px, and keeps coverage for the sidebar reset after the Done queue. Both editions passed. The offline Materials suite also passed.

@@ -2,6 +2,10 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.14
+
+- Add the blue milling-tool logo for browser tabs, desktop shortcuts and home-screen icons.
+
 ## 1.17.13
 
 - Keep the Materials heading in view when a mouse user selects a material in a narrow desktop window. Narrow touch screens still scroll to the selected details when needed.

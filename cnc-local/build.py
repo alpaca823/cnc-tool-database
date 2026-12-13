@@ -10,6 +10,34 @@ from html import escape
 ROOT = Path(__file__).resolve().parent
 
 
+def render_icons(shared_assets):
+    icons = ROOT / 'icons'
+    favicon = (icons / 'favicon-32.png').read_bytes()
+    if shared_assets is None:
+        url = 'data:image/png;base64,' + base64.b64encode(favicon).decode()
+        return f'<link rel="icon" type="image/png" sizes="32x32" href="{url}">'
+    for name in ['favicon-32.png', 'apple-touch-icon.png', 'cnc-icon-192.png', 'cnc-icon-512.png']:
+        shared_assets[name] = (icons / name).read_bytes()
+    manifest = {
+        'id': './',
+        'name': 'CNC Database',
+        'short_name': 'CNC Database',
+        'start_url': './',
+        'scope': './',
+        'display': 'standalone',
+        'theme_color': '#101828',
+        'background_color': '#101828',
+        'icons': [
+            {'src': f'cnc-icon-{size}.png', 'sizes': f'{size}x{size}', 'type': 'image/png'}
+            for size in (192, 512)
+        ],
+    }
+    shared_assets['manifest.webmanifest'] = json.dumps(manifest, indent=2).encode() + b'\n'
+    return ('<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">'
+            '<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">'
+            '<link rel="manifest" href="manifest.webmanifest">')
+
+
 def render_shell(backend: str, *, shared_assets=None) -> str:
     shell = (ROOT / 'app-shell.html').read_text(encoding='utf-8')
     version = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
@@ -18,6 +46,7 @@ def render_shell(backend: str, *, shared_assets=None) -> str:
     if '</script' in backend.lower():
         raise ValueError('The backend must not contain an HTML script terminator.')
     built = shell.replace('/* LOCAL_CORE */', backend).replace('/* STOCK_GEOMETRY */',(ROOT / 'stock-geometry.js').read_text()).replace('__CNC_VERSION__', version)
+    built = built.replace('<!-- SITE_ICONS -->', render_icons(shared_assets))
     vendor = ROOT / 'vendor/libredwg'
     wasm = (vendor / 'libredwg-web.wasm.gz').read_bytes()
     if hashlib.sha256(gzip.decompress(wasm)).hexdigest() != '8f8dbfe1ba3a0ae9ceb8856ed2090c0f44decd9d7febde68016df8c1fca50f9b':

@@ -1,5 +1,9 @@
 [
   {
+    "version": "1.17.14",
+    "notes": ["Use the new blue CNC logo for browser tabs and website shortcuts."]
+  },
+  {
     "version": "1.17.13",
     "notes": ["Keep the Materials heading visible when selecting a material in a narrow desktop window."]
   },

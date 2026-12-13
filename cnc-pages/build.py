@@ -25,7 +25,7 @@ def build_pages():
   if html.count(old)!=1:raise ValueError('Shared UI copy changed: '+old[:70])
   html=html.replace(old,new,1)
  # Pin code-bearing assets to this release, including when Pages caches overlap.
- hashes={name:base64.b64encode(hashlib.sha256(data).digest()).decode() for name,data in assets.items() if not name.endswith('.png')}
+ hashes={name:base64.b64encode(hashlib.sha256(data).digest()).decode() for name,data in assets.items() if name in {'offline.html', 'dwg-runtime.json'}}
  html=html.replace('{/* SHARED_ASSET_HASHES */}',json.dumps(hashes))
  html=html.replace('<script>\n/* GitHub Pages transport.', '<script src="config.js"></script><script>\n/* GitHub Pages transport.',1)
  public=ROOT/'cnc-pages/public';public.mkdir(exist_ok=True)

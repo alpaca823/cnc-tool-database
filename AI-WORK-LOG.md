@@ -197,3 +197,11 @@ Copy this format for a new task:
 - Deployment: Pages run 49036506500 succeeded. Live Chrome verified Aluminium → Lexan at 880 × 475, 880 × 650 and 1440 × 800. Scroll stayed at 0. The heading stayed at y=90 or y=93 while the header ended at y=68. Only public snapshot reads reached the production API. Live HTML and offline template matched.
 - Packages: Local, Pages and source ZIPs built and verified.
 - Remaining: None.
+
+## 2026-12-12 — Browser tab and desktop shortcut logo
+- Version: 1.17.14
+- Status: In progress
+- Requested: Use the supplied blue CNC logo for browser tabs and website shortcuts.
+- Changed: Retrieved and verified the original transparent PNG from the supplied Drive link. Generated four icon sizes, embedded the offline favicon, and added the shared app manifest and Pages asset publishing.
+- Verification: Matched original Drive checksum. Both edition builds passed. Chromium parsed the manifest and decoded the four shared icon sizes and the embedded offline favicon.
+- Deployment: Pending.
