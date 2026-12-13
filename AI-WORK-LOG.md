@@ -200,8 +200,10 @@ Copy this format for a new task:
 
 ## 2026-12-12 — Browser tab and desktop shortcut logo
 - Version: 1.17.14
-- Status: In progress
+- Status: Complete
 - Requested: Use the supplied blue CNC logo for browser tabs and website shortcuts.
 - Changed: Retrieved and verified the original transparent PNG from the supplied Drive link. Generated four icon sizes, embedded the offline favicon, and added the shared app manifest and Pages asset publishing.
 - Verification: Matched original Drive checksum. Both edition builds passed. Chromium parsed the manifest and decoded the four shared icon sizes and the embedded offline favicon.
-- Deployment: Pending.
+- Deployment: Pages run 49044660066 succeeded. Live HTML, icon files, manifest and offline template matched the build. Chromium parsed the deployed manifest and decoded the icons.
+- Packages: Local, Pages and source ZIPs built and verified.
+- Remaining: None.
