@@ -210,8 +210,10 @@ Copy this format for a new task:
 
 ## 2026-12-12 — Reduce Supabase data transfer
 - Version: 1.17.15
-- Status: In progress
+- Status: Complete
 - Requested: Lower Supabase egress, starting with ordinary workspace loads and drawing downloads.
 - Changed: Added service-only lean workspace and job drawing reads with transaction-checked download counts and optional job start. Preserved offline behavior, backups, historical job dates and remnant filtering.
 - Verification: All 49 verification commands passed. Rolled-back SQL tests confirmed privileges and download behavior. Measured 9,916,903 versus 534,873 bytes uncompressed for the database workspace read. Public API response matched before and after.
-- Deployment: SQL functions installed and API v40 active. Pages pending.
+- Deployment: SQL functions installed and API v40 active. Pages run 49066574343 succeeded. Both live site URLs and the offline template matched the build. Chromium loaded the Job Queue using only public snapshot requests. No real cuts or download counts were changed.
+- Packages: Local, Pages and source ZIPs built and verified.
+- Remaining: None.
