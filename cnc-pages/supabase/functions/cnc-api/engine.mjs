@@ -324,20 +324,25 @@ window.cncStockGeometry = (() => {
     return index;
   }
   const DRAWING_TYPES={pdf:'application/pdf',svg:'image/svg+xml',dxf:'application/dxf',dwg:'image/vnd.dwg',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp'};
-  function validateDrawingFiles(records,newFiles=false) {
+  function validateDrawingFiles(records,newFiles=false,metadataOnly=false) {
     if(!Array.isArray(records)||records.length>250)throw new Error('The drawing library is invalid or full.');
     const ids=new Set();let total=0;
     return records.map(record=>{
       if(!record||typeof record.name!=='string'||!record.name.trim()||record.name.length>200||/[\\/\x00-\x1f]/.test(record.name))throw new Error('Enter a valid drawing filename.');
       const ext=record.name.split('.').pop().toLowerCase(),type=DRAWING_TYPES[ext];
-      if(!type||record.type!==type||typeof record.data!=='string'||record.data.length>6990508||record.data.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(record.data))throw new Error('Use a PDF, SVG, DXF, DWG, PNG, JPG, or WebP file of at most 5 MB.');
-      const size=record.data.length/4*3-(record.data.endsWith('==')?2:record.data.endsWith('=')?1:0);
-      if(size<1||size>5242880)throw new Error('Each drawing must be between 1 byte and 5 MB.');
-      if((type==='image/png'&&!record.data.startsWith('iVBORw0KGgo'))||(type==='image/jpeg'&&!record.data.startsWith('/9j/'))||(type==='image/webp'&&!record.data.startsWith('UklGR'))||(type==='application/pdf'&&!record.data.startsWith('JVBERi0')))throw new Error('The drawing contents do not match the file type.');
+      let size=record.size;
+      if(!type||record.type!==type)throw new Error('Invalid drawing type.');
+      if(!metadataOnly){
+        if(typeof record.data!=='string'||record.data.length>6990508||record.data.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(record.data))throw new Error('Use a PDF, SVG, DXF, DWG, PNG, JPG, or WebP file of at most 5 MB.');
+        size=record.data.length/4*3-(record.data.endsWith('==')?2:record.data.endsWith('=')?1:0);
+        if((type==='image/png'&&!record.data.startsWith('iVBORw0KGgo'))||(type==='image/jpeg'&&!record.data.startsWith('/9j/'))||(type==='image/webp'&&!record.data.startsWith('UklGR'))||(type==='application/pdf'&&!record.data.startsWith('JVBERi0')))throw new Error('The drawing contents do not match the file type.');
+      }
+      if(!Number.isSafeInteger(size)||size<1||size>5242880)throw new Error('Each drawing must be between 1 byte and 5 MB.');
       const id=newFiles?uid():record.id;
       if(typeof id!=='string'||!id||id.length>100||ids.has(id))throw new Error('The drawing ID is invalid or duplicated.');
       ids.add(id);total+=size;if(total>8388608)throw new Error('Drawing storage is full. No changes were saved.');
-      return {id,name:record.name.trim(),type,data:record.data,size};
+      const name=record.name.trim();
+      return metadataOnly?{id,name,type,size}:{id,name,type,data:record.data,size};
     });
   }
   function checkDrawingRefs(data) {
@@ -528,9 +533,12 @@ window.cncStockGeometry = (() => {
       if(report.leftover){const current=map.get(report.leftover.version);if(current?.kind==='material'&&current.key===report.leftover.id)report.leftover.version=current.version;}
     }
   }
-  function validateState(value) {
+  function validateStateHeader(value) {
     if (!value || value.format !== 'cnc-local-database' || value.schemaVersion !== 1 || !Number.isSafeInteger(value.revision) || value.revision < 0)
       throw new Error('Unsupported saved database format.');
+  }
+  function validateState(value) {
+    validateStateHeader(value);
     const auth = value.auth;
     if (!validCredential(auth))
       throw new Error('The saved admin credentials are invalid.');
@@ -551,9 +559,13 @@ window.cncStockGeometry = (() => {
       if(!validCredential(account)||typeof account.id!=='string'||!account.id||accountIds.has(account.id)||typeof account.username!=='string'||account.username!==account.username.trim()||!account.username||account.username.length>80||usernames.has(account.username.toLowerCase()))throw new Error('The saved admin account list is invalid.');
       accountIds.add(account.id);usernames.add(account.username.toLowerCase());
     }
+    return {...validateWorkspace(value),auth,feedback:validateFeedback(value.feedback===undefined?[]:value.feedback)};
+  }
+  function validateWorkspace(value,metadataOnly=false){
+    validateStateHeader(value);
     const settings = validateSettings(value.settings,true);
     const rawMaterials = value.rawMaterials === undefined ? [] : validateRawMaterials(value.rawMaterials,true);
-    const data = {...value,settings,rawMaterials,feedback:validateFeedback(value.feedback===undefined?[]:value.feedback),cutDrawings:validateDrawingFiles(value.cutDrawings===undefined?[]:value.cutDrawings),reports:validateReports(value.reports===undefined?[]:value.reports,true),cuts:validateCuts(value.cuts === undefined ? [] : value.cuts,true),notes:validateNotes(value.notes === undefined ? [] : value.notes,true),materials:materialLibrary(settings,value.materials,true,rawMaterials),mills:millLibrary(settings,value.mills,true)};
+    const data = {...value,settings,rawMaterials,cutDrawings:validateDrawingFiles(value.cutDrawings===undefined?[]:value.cutDrawings,false,metadataOnly),reports:validateReports(value.reports===undefined?[]:value.reports,true),cuts:validateCuts(value.cuts === undefined ? [] : value.cuts,true),notes:validateNotes(value.notes === undefined ? [] : value.notes,true),materials:materialLibrary(settings,value.materials,true,rawMaterials),mills:millLibrary(settings,value.mills,true)};
     restoreJobCreationDates(data);checkDrawingRefs(data);return data;
   }
   function restoreJobCreationDates(data){
@@ -577,7 +589,7 @@ window.cncStockGeometry = (() => {
     if (raw == null) throw new Error('The local database is missing. Reload this file to initialize it, then import a backup if needed.');
     try {
       const saved = JSON.parse(raw);
-      const state = validateState(saved);requestSnapshot={raw,state};
+      const state = host.workspaceOnly?validateWorkspace(saved,true):validateState(saved);requestSnapshot={raw,state};
       // Persist only after every row and the credential record have validated.
       // The unit tag changes in the same write, so reloads cannot convert twice.
       if (saved.materials === undefined || saved.mills === undefined || saved.rawMaterials === undefined || saved.settings.some(item => item.units.trim().toLowerCase() === 'mm')) commit(state);
@@ -791,7 +803,7 @@ window.cncStockGeometry = (() => {
     restoreJobCreationDates(data);restoreReportVersions(data,seed.reportVersions);checkDrawingRefs(data);return data;
   }
 
-  const ready = (async () => {
+  const ready = (async () => {if(host.workspaceOnly)return;
     if (!cryptoApi || !cryptoApi.subtle || !cryptoApi.getRandomValues)
       throw new Error('This browser does not support the local password feature. Open the file in a current Chrome, Edge, or Firefox browser.');
     return withStorageLock(async () => {

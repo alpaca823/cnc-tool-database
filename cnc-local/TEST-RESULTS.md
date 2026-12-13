@@ -1,3 +1,9 @@
+# v1.17.15 validation
+
+All 49 verification commands passed across both editions, including 43 backend cases. With a 4 MiB extra attachment, the workspace fetched 2,800 bytes and the small download fetched 230 bytes. Tests covered revision checks, attachment matching, failed and detached downloads, private counts, job starts and undo.
+
+A rolled-back SQL probe confirmed service-only access, rejected a stale start, and verified count-only and counted-start transitions with synthetic records. A read-only query measured the production full JSON at 9,916,903 bytes and the new workspace projection at 534,873 bytes before compression. Live API v40 returned the same public workspace as v39, and revision revalidation passed. These are payload measurements, not billing totals.
+
 # v1.17.14 validation
 
 Both editions built with icons resized from the original PNG. Chromium decoded the shared 32 px favicon, 180 px touch icon and 192/512 px app icons. Chromium parsed the manifest with no errors and confirmed the launch URL and scope under the site’s GitHub Pages path. The offline HTML decoded its embedded PNG without an external icon request.

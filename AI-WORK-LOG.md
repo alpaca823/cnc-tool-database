@@ -207,3 +207,11 @@ Copy this format for a new task:
 - Deployment: Pages run 49044660066 succeeded. Live HTML, icon files, manifest and offline template matched the build. Chromium parsed the deployed manifest and decoded the icons.
 - Packages: Local, Pages and source ZIPs built and verified.
 - Remaining: None.
+
+## 2026-12-12 — Reduce Supabase data transfer
+- Version: 1.17.15
+- Status: In progress
+- Requested: Lower Supabase egress, starting with ordinary workspace loads and drawing downloads.
+- Changed: Added service-only lean workspace and job drawing reads with transaction-checked download counts and optional job start. Preserved offline behavior, backups, historical job dates and remnant filtering.
+- Verification: All 49 verification commands passed. Rolled-back SQL tests confirmed privileges and download behavior. Measured 9,916,903 versus 534,873 bytes uncompressed for the database workspace read. Public API response matched before and after.
+- Deployment: SQL functions installed and API v40 active. Pages pending.

@@ -2,6 +2,11 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.15
+
+- Shared workspace reads check the revision and load drawing details without file contents.
+- Drawing downloads retrieve only the selected attachment and still count successful requests and start jobs when requested.
+
 ## 1.17.14
 
 - Add the blue milling-tool logo for browser tabs, desktop shortcuts and home-screen icons.

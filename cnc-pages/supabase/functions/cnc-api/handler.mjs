@@ -22,6 +22,29 @@ function statePatch(before,after) {
   return {p_set:set,p_remove:Object.keys(previous).filter(key=>!Object.hasOwn(after,key)),p_splices:splices};
 }
 
+async function workspaceResponse(database,name,revision) {
+  const [mills,materials,dashboard,rawMaterials,notes,cuts,drawings]=await Promise.all(['getMills','getMaterials','getDashboard','getRawMaterials','getNotes','getCuts','getCutDrawings'].map(action=>database.call(action)));
+  const value={mills,materials,dashboard,rawMaterials,notes,cuts,drawings};
+  if(name==='getWorkspaceSnapshot'){
+    const [options,feedSettings]=await Promise.all([database.call('getOptions'),database.call('getFeedSettings')]);
+    // Reuse photos already in the public workspace. A null override suppresses a different setting's mill photo.
+    const toolImages=new Map(mills.map(mill=>[mill.number,mill.toolImage||null]));
+    const materialImages=new Map(materials.map(material=>[material.name,material.materialImage||null]));
+    for(const row of feedSettings){
+      if(row.toolImage===(toolImages.get(row.mill)||null))delete row.toolImage;
+      if(row.materialImage===(materialImages.get(row.material)||null))delete row.materialImage;
+    }
+    Object.assign(value,{options,feedSettings});
+    return {revision,data:value};
+  }
+  return value;
+}
+
+const publicWorkspaceReads=new Set([
+  'getWorkspaceSnapshot','getWorkspaceData','getMills','getMaterials','getRawMaterials','getDashboard',
+  'getNotes','getCuts','getCutDrawings','getOptions','getSettings'
+]);
+
 export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=crypto,now=()=>Date.now()}={}) {
   const actions=new Set(['reportStartJobs','getWorkspaceSnapshot','adminGetSettingsPanel','adminGetWorkspacePanels','reportSetJobStatus','reportCompleteJobs','downloadCutDrawing','adminListDrawingDownloads','submitFeedback','adminListFeedback','adminDeleteFeedback','adminCompleteJob','reportCompletedStockJob','reportSaveJob','reportCompletedShapeCut','reportShapeCut','adminRecordShapeCut','getCutDrawings','getCutDrawing','reportSaveCut','reportSetCutPriority','reportReopenCut','reportDeleteCut','reportMoveCut','trackVisit','getVisitorStats','reportMaterialCut','reportBrokenMill','reportCompletedCut','adminListReports','adminUndoReport','adminSetCutPriority','adminMoveCut','getCuts','adminSaveCut','adminSetCutCompleted','adminDeleteCut','adminSetNotePinned','adminCutRawMaterial','getNotes','adminSaveNote','adminDeleteNote','getWorkspaceData','getMills','getMaterials','getRawMaterials','getDashboard','getOptions','getSettings','adminLogin','adminLogout','adminListSettings','adminListMaterials','adminListAccounts','adminListPasswords','adminAddAccount','adminUpdateAccount','adminDeleteAccount','adminAddPassword','adminUpdatePassword','adminDeletePassword','adminChangePassword','adminSaveMill','adminDeleteMill','adminSetInventory','adminSaveMaterial','adminDeleteMaterial','adminSaveRawMaterial','adminDeleteRawMaterial','adminSaveSetting','adminDeleteSetting','adminExportBackup','adminPortableData','adminImportBackup']);
   return async request=>{
@@ -64,18 +87,37 @@ export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=cry
         if(value?.error)throw new Error(value.error);
         return reply({ok:true,value});
       }
-      if(name==='getWorkspaceSnapshot') {
-        if(args.length>1||(args.length===1&&(!Number.isSafeInteger(args[0])||args[0]<0)))throw new Error('Invalid workspace revision.');
-        if(args.length){
-          const [current]=await rest('cnc_state?id=eq.main&select=revision');
-          if(current?.revision===args[0])return reply({ok:true,value:{revision:current.revision,unchanged:true}});
+      if(publicWorkspaceReads.has(name)){
+        if(name==='getWorkspaceSnapshot'&&(args.length>1||args.length===1&&(!Number.isSafeInteger(args[0])||args[0]<0)))throw new Error('Invalid workspace revision.');
+        const view=await rest('rpc/cnc_read_workspace',{method:'POST',body:JSON.stringify({
+          p_known_revision:name==='getWorkspaceSnapshot'?args[0]??null:null
+        })});
+        if(view?.unchanged)return reply({ok:true,value:view});
+        if(view?.data){
+          const storage=JSON.stringify(view.data);
+          const database=createDatabase({crypto:cryptoImpl,sessions:new Map(),workspaceOnly:true,read:()=>storage,
+            write:()=>{throw Error('The public workspace projection is read-only.');}});
+          const value=name==='getWorkspaceSnapshot'||name==='getWorkspaceData'
+            ? await workspaceResponse(database,name,view.revision) : await database.call(name,...args);
+          return reply({ok:true,value});
         }
+        // Empty or legacy installations still use the existing initializer/migration.
       }
       if(name==='getCutDrawing') {
         if(args.length!==1||typeof args[0]!=='string'||!args[0]||args[0].length>100)throw new Error('Select a valid job drawing.');
         const file=await rest('rpc/cnc_get_attached_drawing',{method:'POST',body:JSON.stringify({p_drawing_id:args[0]})});
         if(!file)throw new Error('This drawing is not attached to a current cut.');
         return reply({ok:true,value:file});
+      }
+      if(name==='downloadCutDrawing') {
+        const [jobId,drawingId,startJob=true]=args;
+        if(args.length<2||args.length>3||[jobId,drawingId].some(id=>typeof id!=='string'||!id||id.length>100)||typeof startJob!=='boolean')throw new Error('Select a valid job drawing.');
+        const selected=await rest('rpc/cnc_get_job_drawing',{method:'POST',body:JSON.stringify({p_job_id:jobId,p_drawing_id:drawingId})});
+        if(!selected?.file)throw Error('Drawing is not attached to this job.');
+        await rest('rpc/cnc_confirm_job_download',{method:'POST',body:JSON.stringify({
+          p_job_id:jobId,p_drawing_id:drawingId,p_expected_version:selected.version,p_start:startJob
+        })});
+        return reply({ok:true,value:selected.file});
       }
       const rows=await rest('cnc_state?id=eq.main&select=revision,data');
       if(!rows?.length)throw new Error('Run the supplied schema.sql in Supabase before opening the app.');
@@ -91,16 +133,7 @@ export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=cry
       const database=createDatabase({crypto:cryptoImpl,sessions,read:()=>storage,write:value=>{storage=value;changed=true;}});
       await database.ready;
       let value;
-      if(name==='downloadCutDrawing') {
-        const [jobId,drawingId,startJob=true]=args;
-        if(args.length<2||args.length>3||[jobId,drawingId].some(id=>typeof id!=='string'||!id||id.length>100)||typeof startJob!=='boolean')throw new Error('Select a valid job drawing.');
-        const file=await database.call('downloadCutDrawing',jobId,drawingId,startJob);
-        if(startJob){
-          const next=changed?JSON.parse(storage):null,job=next?.cuts.find(row=>row.id===jobId),report=next?.reports[0];
-          await rest('rpc/cnc_download_and_start_job',{method:'POST',body:JSON.stringify({p_job_id:jobId,p_drawing_id:drawingId,p_expected_version:report?.plan.before[0].version||null,p_job:job||null,p_report:report||null})});
-        }else await rest('rpc/cnc_track_drawing_download',{method:'POST',body:JSON.stringify({p_job_id:jobId,p_drawing_id:drawingId})});
-        return reply({ok:true,value:file});
-      } else if(name==='adminListDrawingDownloads') {
+      if(name==='adminListDrawingDownloads') {
         if(args.length!==1)throw new Error('Invalid drawing download stats request.');
         await database.call('adminListDrawingDownloads',...args); // custom admin authorization
         const cuts=await database.call('getCuts'),keys=new Set(cuts.flatMap(job=>job.drawingIds.map(id=>JSON.stringify([job.id,id]))));
@@ -118,20 +151,7 @@ export function createHandler(env,{createDatabase,fetchImpl=fetch,cryptoImpl=cry
         catch(error){downloads={error:error.message};}
         value={reports,feedback,downloads};
       } else if(name==='getWorkspaceData'||name==='getWorkspaceSnapshot') {
-        const [mills,materials,dashboard,rawMaterials,notes,cuts,drawings]=await Promise.all(['getMills','getMaterials','getDashboard','getRawMaterials','getNotes','getCuts','getCutDrawings'].map(action=>database.call(action)));
-        value={mills,materials,dashboard,rawMaterials,notes,cuts,drawings};
-        if(name==='getWorkspaceSnapshot'){
-          const [options,feedSettings]=await Promise.all([database.call('getOptions'),database.call('getFeedSettings')]);
-          // Reuse photos already in the public workspace. A null override suppresses a different setting's mill photo.
-          const toolImages=new Map(mills.map(mill=>[mill.number,mill.toolImage||null]));
-          const materialImages=new Map(materials.map(material=>[material.name,material.materialImage||null]));
-          for(const row of feedSettings){
-            if(row.toolImage===(toolImages.get(row.mill)||null))delete row.toolImage;
-            if(row.materialImage===(materialImages.get(row.material)||null))delete row.materialImage;
-          }
-          Object.assign(value,{options,feedSettings});
-          value={revision:saved.revision+(changed?1:0),data:value};
-        }
+        value=await workspaceResponse(database,name,saved.revision+(changed?1:0));
       } else value=await database.call(name,...args);
       if(changed){
         const patch=statePatch(saved.data,JSON.parse(storage));

@@ -48,7 +48,8 @@ def build_pages():
  core=core.replace('const sessions = new Map();','const sessions = host.sessions;')
  if core.count('const raw = storageRead();')!=1 or core.count('const state = validateState(saved);')!=1:raise ValueError('Request snapshot cache markers changed')
  core=core.replace('const raw = storageRead();','const raw = storageRead();if(requestSnapshot?.raw===raw)return requestSnapshot.state;')
- core=core.replace('const state = validateState(saved);','const state = validateState(saved);requestSnapshot={raw,state};')
+ core=core.replace('const state = validateState(saved);','const state = host.workspaceOnly?validateWorkspace(saved,true):validateState(saved);requestSnapshot={raw,state};')
+ core=core.replace('const ready = (async () => {','const ready = (async () => {if(host.workspaceOnly)return;')
 
  engine='// GENERATED from cnc-local/local-core.js. Do not edit.\nexport function createDatabase(host) {\n let requestSnapshot=null;\n const window={crypto:host.crypto};\n const localStorage={getItem:()=>host.read(),setItem:(_,value)=>host.write(value)};\n const navigator={};\n const document={getElementById:()=>null};\n'+core+'\nreturn window.cncLocal;\n}\n'
  (ROOT/'cnc-pages/supabase/functions/cnc-api/engine.mjs').write_text(engine)

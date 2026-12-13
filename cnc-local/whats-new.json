@@ -1,5 +1,9 @@
 [
   {
+    "version": "1.17.15",
+    "notes": ["Shared page loads skip drawing files until you open or download them.", "Downloads fetch only the drawing you selected."]
+  },
+  {
     "version": "1.17.14",
     "notes": ["Use the new blue CNC logo for browser tabs and website shortcuts."]
   },
