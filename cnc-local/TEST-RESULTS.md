@@ -1,3 +1,7 @@
+# v1.17.16 validation
+
+All 44 backend cases passed. The tab thickness test covers optional and invalid values, the shared workspace response, older-client edit preservation, metric backup conversion and clearing a saved value. The two-edition browser test checked saving, editing and clearing tab thickness, the result and saved settings cards, a portable export and mobile layout. The offline plunge and coolant browser regression also passed.
+
 # v1.17.15 validation
 
 All 49 verification commands passed across both editions, including 43 backend cases. With a 4 MiB extra attachment, the workspace fetched 2,800 bytes and the small download fetched 230 bytes. Tests covered revision checks, attachment matching, failed and detached downloads, private counts, job starts and undo.

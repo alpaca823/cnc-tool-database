@@ -69,3 +69,5 @@ Feeds & Speeds uses the public workspace snapshot for cutting values and reuses 
 
 
 Apply `supabase/lean-reads.sql` after `supabase/compact-state.sql` and `supabase/download-start.sql` before deploying v1.17.15. On a new installation, `schema.sql` includes all three. The private workspace read checks the revision and sends drawing metadata only. It retains the report fields used to recover old job dates and hide obsolete stock entries. The Download button reads one attached file and confirms that attachment in the transaction that records the request and optionally starts the job. Drawing bytes, full history, and backup compatibility stay in the existing database. General writes, admin panels and backups may still read the full state.
+
+In **Feeds & Speeds → Manage cutting settings**, you can enter an optional **Tab thickness** in inches for each mill and material. It appears in lookup results and is included in backups. Leave it blank when no thickness is specified.

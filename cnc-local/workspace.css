@@ -380,7 +380,7 @@ html[data-theme="dark"] .stat-card:nth-child(4) .stat-icon { color: #b59be8; bac
 .result-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
 .result-heading h3 { font-size: 17px; }
 .result-heading .hint { margin: 4px 0 0; }
-.result-metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; background: none; border-radius: 0; }
+.result-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; background: none; border-radius: 0; }
 .result-metrics > div { min-width: 0; padding: 17px 14px; background: var(--blue-soft); border: 1px solid var(--blue-line); border-radius: 7px; }
 .result-metrics dt { margin: 0; color: var(--muted); font-size: 10px; font-weight: 500; }
 .result-metrics dd { margin: 7px 0 0; color: var(--text-strong); font-size: 21px; font-weight: 700; line-height: 1.35; letter-spacing: -.4px; overflow-wrap: anywhere; }

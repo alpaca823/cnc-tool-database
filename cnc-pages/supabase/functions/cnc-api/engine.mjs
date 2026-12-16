@@ -108,9 +108,9 @@ window.cncStockGeometry = (() => {
       result[name] = typeof setting[name] === 'string' ? setting[name].trim() : '';
       if (!result[name] || result[name].length > max) throw new Error(label + ' is required and must be at most ' + max + ' characters.');
     }
-    for (const [name,label] of [['rpm','RPM'],['feed','Feed rate'],['depth','Depth of cut'],['plungeRate','Plunge rate'],['stepover','Stepover']]) {
+    for (const [name,label] of [['rpm','RPM'],['feed','Feed rate'],['depth','Depth of cut'],['tabThickness','Tab thickness'],['plungeRate','Plunge rate'],['stepover','Stepover']]) {
       const value = setting[name];
-      if (['plungeRate','stepover'].includes(name) && (value == null || (typeof value === 'string' && !value.trim()))) continue;
+      if (['plungeRate','stepover','tabThickness'].includes(name) && (value == null || (typeof value === 'string' && !value.trim()))) continue;
       result[name] = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
       if (result[name].length > 400 || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(result[name]) || !Number.isFinite(Number(result[name])) || Number(result[name]) <= 0)
         throw new Error(label + ' must be a positive decimal number, without commas or unit labels.');
@@ -129,7 +129,7 @@ window.cncStockGeometry = (() => {
     // Older browser databases and backups may contain metric entries.
     // Convert the actual values before making inches the canonical unit.
     if (result.units === 'mm') {
-      for (const name of ['feed','depth','plungeRate','stepover']) {
+      for (const name of ['feed','depth','plungeRate','stepover','tabThickness']) {
         if (result[name] === undefined) continue;
         const inches = Number(result[name]) / 25.4;
         if (!Number.isFinite(inches) || inches <= 0) throw new Error('The metric ' + name + ' is too small to convert to inches.');
@@ -768,6 +768,7 @@ window.cncStockGeometry = (() => {
     const result = {mill:item.mill,material:item.material,rpm:Number(item.rpm),feed:Number(item.feed),
       depth:Number(item.depth),notes:item.notes};
     if(item.plungeRate!==undefined)result.plungeRate=Number(item.plungeRate);
+    if(item.tabThickness!==undefined)result.tabThickness=Number(item.tabThickness);
     if(typeof item.coolantMist==='boolean')result.coolantMist=item.coolantMist;
     const stepover=stepoverPercentage(item,mill);
     if(stepover!==undefined)result.stepoverPercent=stepover;
@@ -1246,6 +1247,9 @@ window.cncStockGeometry = (() => {
       const item = {...validateSetting(setting),version:uid()};
       const index = original == null ? -1 : originalIndex(state.settings,original);
       const previous=index<0?null:state.settings[index];
+      if (!Object.prototype.hasOwnProperty.call(setting,'tabThickness') && previous?.tabThickness !== undefined) {
+        item.tabThickness = previous.tabThickness;
+      }
       if(Object.prototype.hasOwnProperty.call(setting,'stepoverPercent')){
         delete item.stepover;
         // Preserve an unseen, unconvertible legacy distance until replaced by a percentage.

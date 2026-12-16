@@ -47,3 +47,5 @@ Choose **Place rectangle** in Materials or Inventory. Enter width and height in 
 A cut on a single shaped remnant updates that record. Cutting one of several sheets creates a separate remnant and leaves the other sheets intact.
 
 Queued jobs ask whether to start on download. Download and start logs the status change for admin undo. Download only keeps the job status. Previews/background reads and failures do not start jobs; Done jobs remain Done. Shared count/status changes must use the private atomic download-start RPC; repeated downloads count without changing inventory revision. Offline downloads start local jobs without analytics. Always show all three stage counters in Job Queue and Dashboard on both mobile layouts, including empty stages.
+
+In **Feeds & Speeds → Manage cutting settings**, you can enter an optional **Tab thickness** in inches for each mill and material. It appears in lookup results and is included in backups. Leave it blank when no thickness is specified.

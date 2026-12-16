@@ -589,3 +589,31 @@ test('workspace and downloads omit unrelated drawing bytes from database reads',
  assert.equal(f.getDownloadStats()[0].download_count,1);
  console.log('Isolated workspace read: '+workspaceReads[0].bytes+' bytes. One drawing read: '+downloadReads[0].bytes+' bytes.');
 });
+
+test('tab thickness is optional, converts metric backups and survives older-client edits',async()=>{
+ const f=await fixture(),{token}=await f.ok('adminLogin','admin','Feds201');
+ await f.ok('adminSaveMaterial',token,{name:'Aluminum'},null);
+ await f.ok('adminSaveMill',token,{number:'T1'},null);
+ const record={mill:'T1',material:'Aluminum',rpm:10000,feed:20,depth:'.125',units:'inch'};
+ const saved=async()=>(await f.ok('adminListSettings',token))[0];
+ const view=()=>f.ok('getSettings','T1','Aluminum');
+ await f.ok('adminSaveSetting',token,record,null);
+ assert.equal((await view()).tabThickness,undefined);
+ await f.ok('adminSaveSetting',token,{...record,tabThickness:'.05'},await saved());
+ assert.equal((await view()).tabThickness,.05);
+ assert.equal((await f.ok('getWorkspaceSnapshot')).data.feedSettings[0].tabThickness,.05);
+ for(const invalid of [0,-1,'1/8','0.05 inch',true,{}]){
+  const before=structuredClone(f.getState());
+  assert.match((await f.call('adminSaveSetting',token,{...record,tabThickness:invalid},await saved())).error,/Tab thickness must be a positive decimal/);
+  assert.deepEqual(f.getState(),before);
+ }
+ await f.ok('adminSaveSetting',token,{...record,feed:30},await saved());
+ assert.equal((await view()).tabThickness,.05);
+ const backup=await f.ok('adminExportBackup',token);
+ assert.equal(backup.settings[0].tabThickness,'.05');
+ await f.ok('adminImportBackup',token,{...backup,settings:[{...backup.settings[0],tabThickness:'1.27',units:'mm'}]});
+ assert.equal((await view()).tabThickness,.05);
+ const original=await saved();
+ await f.ok('adminSaveSetting',token,{...record,tabThickness:''},original);
+ assert.equal((await view()).tabThickness,undefined);
+});

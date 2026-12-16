@@ -2,6 +2,10 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.16
+
+- Add optional tab thickness in inches to Feeds & Speeds settings, results, and backups.
+
 ## 1.17.15
 
 - Shared workspace reads check the revision and load drawing details without file contents.
