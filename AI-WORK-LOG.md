@@ -220,8 +220,10 @@ Copy this format for a new task:
 
 ## 2026-12-15 — Tab thickness in Feeds & Speeds
 - Version: 1.17.16
-- Status: In progress
+- Status: Complete
 - Requested: Add tab thickness to Feeds & Speeds.
 - Changed: Added an optional positive decimal tab thickness in inches to the Feeds & Speeds editor, results and settings cards. Included it in the shared workspace snapshot and backups, with metric conversion and preservation on older-client edits.
 - Verification: All 44 backend cases passed. Both-edition tab thickness and stepover browser checks and offline plunge and coolant checks passed. The deployed API returned existing settings in a read-only check.
-- Deployment: API v41 active. Pages pending.
+- Deployment: API v41 active. Pages run 49685435627 succeeded. The default and versioned live site and the offline template matched the generated build.
+- Packages: Local, Pages and source ZIPs built and verified.
+- Remaining: None.
