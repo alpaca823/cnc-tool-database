@@ -1,3 +1,7 @@
+# v1.17.17 validation
+
+The report history browser test passed in both editions. It covered the default open state, collapse, persistence across reload and admin sign-in, keyboard reopening, and undo after reopening. Offline exports still reopened with working undo history. The public/admin Settings spacing test passed in both editions.
+
 # v1.17.16 validation
 
 All 44 backend cases passed. The tab thickness test covers optional and invalid values, the shared workspace response, older-client edit preservation, metric backup conversion and clearing a saved value. The two-edition browser test checked saving, editing and clearing tab thickness, the result and saved settings cards, a portable export and mobile layout. The offline plunge and coolant browser regression also passed.

@@ -1,5 +1,9 @@
 [
   {
+    "version": "1.17.17",
+    "notes": ["Collapse Report history & undo in Settings. Your browser remembers your choice."]
+  },
+  {
     "version": "1.17.16",
     "notes": ["Save and view optional tab thickness in inches for each mill and material."]
   },

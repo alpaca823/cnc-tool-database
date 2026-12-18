@@ -573,7 +573,10 @@
   }
 
   function wsRenderReports() {
-    el('reportList').replaceChildren();const reports=token?wsReports:[];el('reportsEmpty').hidden=reports.length>0;
+    const list = el('reportList');
+    list.replaceChildren();
+    const reports = token && el('reportHistory').open ? wsReports : [];
+    el('reportsEmpty').hidden = reports.length > 0;
     reports.forEach(report=>{const card=wsNode('article',null,'shop-note');card.append(wsNode('h3',({material:'Material cut',mill:'Broken mill',cut:'Completed cut',plan:'Job Queue change'})[report.kind]+' · '+report.label),wsNode('p',new Date(report.time).toLocaleString()+(report.reporter?' · '+report.reporter:''),'hint'));
       if(report.details)card.append(wsNode('p',report.details,'note-body'));
       if(report.undone)card.append(wsNode('span','Undone','badge'));else card.append(wsButton('Undo',()=>{if(window.confirm('Undo this report and restore its changes?'))wsSaveAction('adminUndoReport',{id:report.id,version:report.version});}));el('reportList').append(card);
@@ -584,6 +587,13 @@
     if(adminBusy)return;wsBrokenOriginal={number:item.number,version:item.version};el('brokenMillForm').reset();el('brokenMillStatus').textContent='';el('brokenMillSubject').textContent=(item.name||'Mill')+' · '+item.number+' · '+item.quantity+' available';el('brokenMillDialog').showModal();el('brokenReporter').focus();
   }
   function wsInitReports() {
+    const history = el('reportHistory');
+    const preferenceKey = 'cnc-report-history-open-v1';
+    try {history.open = localStorage.getItem(preferenceKey) !== 'false';} catch (_) {}
+    history.addEventListener('toggle', () => {
+      try {localStorage.setItem(preferenceKey, String(history.open));} catch (_) {}
+      wsRenderReports();
+    });
     el('cancelBrokenMill').addEventListener('click',()=>{if(!adminBusy)el('brokenMillDialog').close();});
     el('brokenMillDialog').addEventListener('cancel',event=>{if(adminBusy)event.preventDefault();});
     el('brokenMillForm').addEventListener('submit',async event=>{

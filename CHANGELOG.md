@@ -2,6 +2,10 @@
 
 Release tracking begins with v1.14.8. Earlier releases remain available in their immutable numbered archives. Every subsequent release must increment the version and add an accurate entry here.
 
+## 1.17.17
+
+- Collapse Report history & undo in Settings and remember the choice in your browser.
+
 ## 1.17.16
 
 - Add optional tab thickness in inches to Feeds & Speeds settings, results, and backups.

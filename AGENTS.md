@@ -80,3 +80,5 @@ Keep the shared start page small. Publish all generated on-demand assets alongsi
 Keep public workspace reads on the service-only projection in `lean-reads.sql`. Read and validate drawing metadata without transferring file contents, and preserve date recovery and exhausted-remnant rules. Do not write a projected snapshot back. Download confirmation must recheck the job/attachment and count atomically with any job start.
 
 Tab thickness in Feeds & Speeds is optional and stored in inches. Preserve its saved value when older clients omit the field on edit. A blank field clears the value. Include it in both the shared workspace snapshot and portable backups.
+
+Report history & undo in Settings is a collapsible admin panel. Store only the open or closed preference in the browser and preserve undo authorization and saved reports.
