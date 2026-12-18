@@ -230,8 +230,10 @@ Copy this format for a new task:
 
 ## 2026-12-18 — Collapsible report history
 - Version: 1.17.17
-- Status: In progress
+- Status: Complete
 - Requested: Let admins hide Report history & undo.
 - Changed: Made Report history & undo collapsible in Settings. It starts open and stores the open or closed preference in each browser. Undo rules and saved history are preserved.
 - Verification: Both-edition report history and Settings spacing browser checks passed. Both builds and whitespace checks passed.
-- Deployment: Pending.
+- Deployment: Pages run 50345383374 succeeded. The default and versioned live site and the offline template matched the generated build.
+- Packages: Local, Pages and source ZIPs built and verified.
+- Remaining: None.
