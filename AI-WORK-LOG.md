@@ -237,3 +237,8 @@ Copy this format for a new task:
 - Deployment: Pages run 50345383374 succeeded. The default and versioned live site and the offline template matched the generated build.
 - Packages: Local, Pages and source ZIPs built and verified.
 - Remaining: None.
+
+## 2026-12-30 — iPhone app
+- Version: 1.17.18
+- Status: In progress
+- Requested: Make an iPhone app sharing the website database.

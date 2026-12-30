@@ -1,0 +1,28 @@
+name: Check iPhone app
+on:
+  workflow_dispatch:
+  push:
+    paths: ['ios/**', '.github/workflows/iphone.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test shared database contract with fixtures
+        run: |
+          swiftc CNC/Connection.swift CNC/Shop.swift Tests/main.swift -o "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check"
+      - name: Build native iPhone simulator app
+        run: |
+          xcodebuild -quiet -project CNC.xcodeproj -scheme CNC -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/CNC.app "$RUNNER_TEMP/CNC-Simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CNC-iOS-Simulator
+          path: ${{ runner.temp }}/CNC-Simulator.zip
