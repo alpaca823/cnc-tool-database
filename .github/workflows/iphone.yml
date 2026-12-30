@@ -6,8 +6,8 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
-    runs-on: macos-latest
+  contract:
+    runs-on: ubuntu-latest
     timeout-minutes: 12
     defaults:
       run:
@@ -21,6 +21,17 @@ jobs:
       - name: Check public workspace decoding without writes
         if: github.event_name == 'workflow_dispatch'
         run: '"$RUNNER_TEMP/check" --check-public-read'
+      - name: Parse SwiftUI sources
+        run: swiftc -parse CNC/*.swift
+  build:
+    needs: contract
+    runs-on: macos-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
       - name: Build native iPhone simulator app
         run: |
           xcodebuild -quiet -project CNC.xcodeproj -scheme CNC -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build

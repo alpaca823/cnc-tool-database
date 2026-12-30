@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 enum Stage: String, CaseIterable {
     case queued = "In queue", active = "In process", done = "Done"
