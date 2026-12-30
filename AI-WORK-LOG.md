@@ -242,3 +242,7 @@ Copy this format for a new task:
 - Version: 1.17.18
 - Status: In progress
 - Requested: Make an iPhone app sharing the website database.
+- Changed: Added ios/CNC SwiftUI app, Xcode project, shared public API client, fixture checks and iPhone workflow. Job status updates use original versions and require confirmation. Stock stays unchanged. Added read-only inventory, shape previews, feeds and notes. Updated release files, README, agent guidance, packaging and browser builds.
+- Verification: GitHub run 52659781174 passed Swift fixture checks for snapshots, alerts and four job payloads, parsed the SwiftUI source and decoded live public workspace plus revision recheck. No production writes. All 44 backend tests passed. Both editions passed the What's new browser test. Xcode project references, API connection alignment and eight project ZIP files checked against source.
+- Deployment: Pages run 52659855598 passed. Live default URL, release URL and offline template matched the v1.17.18 files byte for byte. API unchanged.
+- Remaining: GitHub macOS job 162965244773 queued. No local Swift preview volume or Xcode on Linux. Confirm simulator build and test native interactions. Physical installation or TestFlight requires Apple signing. Job creation, drawings, stock changes and admin tools remain on the website.
