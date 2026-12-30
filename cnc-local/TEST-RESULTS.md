@@ -1,3 +1,7 @@
+# v1.17.18 validation
+
+Both editions passed the What's new browser test. All 44 shared backend tests passed. No changes to server or standalone storage. See AI-WORK-LOG.md for native checks.
+
 # v1.17.17 validation
 
 The report history browser test passed in both editions. It covered the default open state, collapse, persistence across reload and admin sign-in, keyboard reopening, and undo after reopening. Offline exports still reopened with working undo history. The public/admin Settings spacing test passed in both editions.

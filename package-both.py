@@ -47,6 +47,12 @@ if __name__ == '__main__':
     pages = {str(f.relative_to(ROOT/'cnc-pages/public')):f for f in (ROOT/'cnc-pages/public').rglob('*') if f.is_file()}
     archive('CNC-Tool-Database-GitHub-Pages-Beta.zip' if args.beta else f'CNC-Tool-Database-GitHub-Pages-v{version}.zip',pages,immutable=not args.beta)
     source = {n:ROOT/n for n in ['README.md','CHANGELOG.md','AGENTS.md','CLAUDE.md','AI-WORK-LOG.md','build-both.py','verify-both.py','package-both.py','package.json','package-lock.json','ROLLBACK.md','config.js','.nojekyll','.gitignore']}
+    iphone = {str(f.relative_to(ROOT/'ios')):f for folder in ['CNC','CNC.xcodeproj']
+              for f in (ROOT/'ios'/folder).rglob('*')
+              if f.is_file() and (f.name in ['project.pbxproj','Contents.json','Icon.png'] or f.suffix == '.swift')}
+    if not args.beta:archive(f'CNC-iPhone-v{version}.zip',iphone)
+    source.update({'ios/'+name:f for name,f in iphone.items()})
+    for name in ['ios/Tests/main.swift','ios/README.md']:source[name]=ROOT/name
     for folder in ['cnc-local','cnc-pages','.github/workflows']:
         for f in (ROOT/folder).rglob('*'):
             if f.is_file() and not any(part in ['__pycache__','previews','archive'] for part in f.parts):source[str(f.relative_to(ROOT))]=f

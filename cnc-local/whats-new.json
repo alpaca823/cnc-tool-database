@@ -1,5 +1,9 @@
 [
   {
+    "version": "1.17.18",
+    "notes": ["The iPhone app project shares jobs, inventory, feeds and notes with the website."]
+  },
+  {
     "version": "1.17.17",
     "notes": ["Collapse Report history & undo in Settings. Your browser remembers your choice."]
   },

@@ -82,3 +82,5 @@ Keep public workspace reads on the service-only projection in `lean-reads.sql`. 
 Tab thickness in Feeds & Speeds is optional and stored in inches. Preserve its saved value when older clients omit the field on edit. A blank field clears the value. Include it in both the shared workspace snapshot and portable backups.
 
 Report history & undo in Settings is a collapsible admin panel. Store only the open or closed preference in the browser and preserve undo authorization and saved reports.
+
+The iOS 17+ SwiftUI client lives in ios/CNC. Keep the public API URL and publishable key aligned with config.js. Use revision-aware snapshots and version-checked job actions. Never connect it to offline HTML or embed privileged credentials. Run the iPhone workflow for native changes and bump the Xcode version for each native release. Test changes with fixtures. Simulator builds cannot install on a phone. Distribution requires Apple signing.
