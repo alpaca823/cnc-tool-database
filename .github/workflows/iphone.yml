@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 12
     defaults:
       run:
@@ -18,9 +18,12 @@ jobs:
         run: |
           swiftc CNC/Connection.swift CNC/Shop.swift Tests/main.swift -o "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check"
+      - name: Check public workspace decoding without writes
+        if: github.event_name == 'workflow_dispatch'
+        run: '"$RUNNER_TEMP/check" --check-public-read'
       - name: Build native iPhone simulator app
         run: |
-          xcodebuild -quiet -project CNC.xcodeproj -scheme CNC -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -quiet -project CNC.xcodeproj -scheme CNC -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
           ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/CNC.app "$RUNNER_TEMP/CNC-Simulator.zip"
       - uses: actions/upload-artifact@v4
         with:

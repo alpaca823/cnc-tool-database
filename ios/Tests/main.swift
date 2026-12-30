@@ -23,3 +23,16 @@ for (action, status) in [(Transition.start,"in-process"), (.queue,"queued"), (.f
     precondition(status.isEmpty ? args.count == 1 : args[1] as? String == status)
 }
 print("Snapshot, alerts and four job requests passed.")
+
+if CommandLine.arguments.contains("--check-public-read") {
+    // Never log server content or call a write action from this check.
+    do {
+        let first: Snapshot = try await API.send(API.snapshot(nil))
+        guard first.data != nil else { fatalError("No workspace") }
+        let second: Snapshot = try await API.send(API.snapshot(first.revision))
+        precondition(second.unchanged == true ? second.revision == first.revision : second.data != nil)
+        print("Public workspace decoded and revision revalidated.")
+    } catch {
+        fatalError("Could not read or decode the public snapshot.")
+    }
+}
